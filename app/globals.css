@@ -1,0 +1,1249 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: var(--font-plus-jakarta);
+  --font-mono: var(--font-ibm-plex-mono);
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #08111b;
+  --app-bg-elevated: #0d1724;
+  --surface-canvas: rgba(10, 18, 30, 0.96);
+  --surface-panel: rgba(13, 22, 36, 0.88);
+  --surface-raised: rgba(17, 28, 44, 0.92);
+  --surface-elevated: rgba(21, 34, 53, 0.96);
+  --surface-strong: rgba(11, 20, 33, 0.98);
+  --surface-muted: rgba(255, 255, 255, 0.045);
+  --surface-row: rgba(255, 255, 255, 0.018);
+  --surface-row-hover: rgba(255, 255, 255, 0.05);
+  --surface-row-active: rgba(112, 170, 255, 0.13);
+  --text-primary: #f6f9fd;
+  --text-secondary: #aebdd2;
+  --text-muted: #788aa2;
+  --border-soft: rgba(137, 156, 183, 0.14);
+  --border-strong: rgba(96, 164, 248, 0.3);
+  --accent: #7db7ff;
+  --accent-strong: #4c90f4;
+  --accent-soft: rgba(76, 144, 244, 0.14);
+  --accent-contrast: #031120;
+  --success: #7de0ba;
+  --success-soft: rgba(125, 224, 186, 0.13);
+  --danger: #ff93aa;
+  --danger-soft: rgba(255, 147, 170, 0.14);
+  --shadow-soft: 0 18px 40px rgba(1, 8, 18, 0.2);
+  --shadow-large: 0 26px 86px rgba(1, 8, 18, 0.34);
+  --shadow-accent: 0 16px 40px rgba(76, 144, 244, 0.18);
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --app-bg: #edf2f8;
+  --app-bg-elevated: #f6f8fb;
+  --surface-canvas: rgba(255, 255, 255, 0.96);
+  --surface-panel: rgba(255, 255, 255, 0.9);
+  --surface-raised: rgba(255, 255, 255, 0.96);
+  --surface-elevated: rgba(249, 251, 255, 0.99);
+  --surface-strong: rgba(255, 255, 255, 0.985);
+  --surface-muted: rgba(15, 37, 63, 0.045);
+  --surface-row: rgba(12, 34, 58, 0.02);
+  --surface-row-hover: rgba(19, 63, 117, 0.055);
+  --surface-row-active: rgba(41, 110, 215, 0.11);
+  --text-primary: #111a28;
+  --text-secondary: #5a6d85;
+  --text-muted: #7a8ea6;
+  --border-soft: rgba(17, 27, 39, 0.1);
+  --border-strong: rgba(41, 110, 215, 0.24);
+  --accent: #2b6ed7;
+  --accent-strong: #1858b8;
+  --accent-soft: rgba(43, 110, 215, 0.12);
+  --accent-contrast: #f8fbff;
+  --success: #128865;
+  --success-soft: rgba(18, 136, 101, 0.12);
+  --danger: #c24f64;
+  --danger-soft: rgba(194, 79, 100, 0.12);
+  --shadow-soft: 0 16px 36px rgba(18, 33, 53, 0.09);
+  --shadow-large: 0 30px 78px rgba(18, 33, 53, 0.14);
+  --shadow-accent: 0 14px 34px rgba(43, 110, 215, 0.15);
+}
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta);
+  --font-mono: var(--font-ibm-plex-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--app-bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at top left, rgba(93, 143, 226, 0.12), transparent 28%),
+    radial-gradient(circle at 88% 16%, rgba(55, 111, 202, 0.08), transparent 24%),
+    linear-gradient(180deg, var(--app-bg) 0%, color-mix(in srgb, var(--app-bg) 88%, black) 100%);
+  color: var(--text-primary);
+  font-family: var(--font-plus-jakarta), sans-serif;
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  z-index: -2;
+  pointer-events: none;
+  border-radius: 999px;
+  filter: blur(100px);
+  opacity: 0.5;
+}
+
+body::before {
+  top: -12rem;
+  left: -10rem;
+  width: 24rem;
+  height: 24rem;
+  background: rgba(90, 146, 232, 0.14);
+  animation: ambient-float 26s ease-in-out infinite;
+}
+
+body::after {
+  right: -10rem;
+  bottom: -12rem;
+  width: 26rem;
+  height: 26rem;
+  background: rgba(40, 98, 189, 0.1);
+  animation: ambient-float 28s ease-in-out infinite reverse;
+}
+
+main {
+  position: relative;
+  isolation: isolate;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+@keyframes ambient-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.25rem, 1rem, 0) scale(1.04);
+  }
+}
+
+@keyframes nacom-pass-rainbow-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes nacom-pass-glow-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(126, 178, 255, 0.18),
+      0 0 22px rgba(89, 155, 255, 0.12),
+      0 0 40px rgba(255, 142, 104, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(126, 178, 255, 0.28),
+      0 0 30px rgba(89, 155, 255, 0.18),
+      0 0 56px rgba(255, 142, 104, 0.14);
+  }
+}
+
+@keyframes nacom-pass-modal-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.8rem, -1.2rem, 0) scale(1.06);
+  }
+}
+
+.premium-panel {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 82%, var(--nacom-pass-app-border, transparent));
+  background:
+    radial-gradient(circle at top right, var(--nacom-pass-app-tint-strong, transparent), transparent 42%),
+    radial-gradient(circle at bottom left, var(--nacom-pass-app-tint, transparent), transparent 38%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-panel) 94%, white) 0%, var(--surface-panel) 100%);
+  box-shadow: var(--shadow-large);
+  backdrop-filter: blur(24px);
+}
+
+.premium-panel.nacom-pass-app-ultimate {
+  box-shadow:
+    var(--shadow-large),
+    0 0 0 1px rgba(134, 181, 255, 0.16),
+    0 0 26px rgba(91, 157, 255, 0.1),
+    0 0 44px rgba(255, 156, 112, 0.06);
+}
+
+.premium-panel.nacom-pass-app-ultimate::after,
+.app-main-shell.nacom-pass-app-ultimate::after,
+.thread-surface.nacom-pass-app-ultimate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--nacom-pass-ultimate-ring);
+  background-size: 220% 220%;
+  animation: nacom-pass-rainbow-shift 22s linear infinite;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.5;
+}
+
+.premium-card {
+  border: 1px solid var(--border-soft);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(16px);
+}
+
+.premium-card-strong {
+  border: 1px solid var(--border-soft);
+  background:
+    linear-gradient(180deg, var(--surface-strong) 0%, color-mix(in srgb, var(--surface-strong) 90%, white) 100%);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(18px);
+}
+
+.nacom-pass-app-theme {
+  position: relative;
+  isolation: isolate;
+  --nacom-pass-app-tint: rgba(125, 183, 255, 0.08);
+  --nacom-pass-app-tint-strong: rgba(125, 183, 255, 0.14);
+  --nacom-pass-app-highlight: rgba(125, 183, 255, 0.11);
+  --nacom-pass-app-border: rgba(125, 183, 255, 0.2);
+  --nacom-pass-app-glow: rgba(125, 183, 255, 0.08);
+}
+
+.nacom-pass-app-theme-default {
+  --nacom-pass-app-tint: rgba(125, 183, 255, 0.08);
+  --nacom-pass-app-tint-strong: rgba(125, 183, 255, 0.14);
+  --nacom-pass-app-highlight: rgba(125, 183, 255, 0.11);
+  --nacom-pass-app-border: rgba(125, 183, 255, 0.2);
+  --nacom-pass-app-glow: rgba(125, 183, 255, 0.08);
+}
+
+.nacom-pass-app-theme-azure {
+  --nacom-pass-app-tint: rgba(110, 191, 255, 0.1);
+  --nacom-pass-app-tint-strong: rgba(110, 191, 255, 0.17);
+  --nacom-pass-app-highlight: rgba(110, 191, 255, 0.14);
+  --nacom-pass-app-border: rgba(110, 191, 255, 0.24);
+  --nacom-pass-app-glow: rgba(110, 191, 255, 0.1);
+}
+
+.nacom-pass-app-theme-emerald {
+  --nacom-pass-app-tint: rgba(93, 217, 177, 0.08);
+  --nacom-pass-app-tint-strong: rgba(93, 217, 177, 0.14);
+  --nacom-pass-app-highlight: rgba(93, 217, 177, 0.12);
+  --nacom-pass-app-border: rgba(93, 217, 177, 0.2);
+  --nacom-pass-app-glow: rgba(93, 217, 177, 0.08);
+}
+
+.nacom-pass-app-theme-rose {
+  --nacom-pass-app-tint: rgba(255, 153, 177, 0.08);
+  --nacom-pass-app-tint-strong: rgba(255, 153, 177, 0.14);
+  --nacom-pass-app-highlight: rgba(255, 153, 177, 0.12);
+  --nacom-pass-app-border: rgba(255, 153, 177, 0.2);
+  --nacom-pass-app-glow: rgba(255, 153, 177, 0.08);
+}
+
+.nacom-pass-app-theme-sunset {
+  --nacom-pass-app-tint: rgba(255, 176, 112, 0.08);
+  --nacom-pass-app-tint-strong: rgba(255, 176, 112, 0.14);
+  --nacom-pass-app-highlight: rgba(255, 145, 108, 0.12);
+  --nacom-pass-app-border: rgba(255, 176, 112, 0.21);
+  --nacom-pass-app-glow: rgba(255, 145, 108, 0.08);
+}
+
+.nacom-pass-app-theme-midnight {
+  --nacom-pass-app-tint: rgba(143, 162, 255, 0.08);
+  --nacom-pass-app-tint-strong: rgba(143, 162, 255, 0.14);
+  --nacom-pass-app-highlight: rgba(143, 162, 255, 0.12);
+  --nacom-pass-app-border: rgba(143, 162, 255, 0.2);
+  --nacom-pass-app-glow: rgba(143, 162, 255, 0.08);
+}
+
+.nacom-pass-app-theme-rainbow {
+  --nacom-pass-app-tint: rgba(124, 184, 255, 0.1);
+  --nacom-pass-app-tint-strong: rgba(124, 184, 255, 0.16);
+  --nacom-pass-app-highlight: rgba(113, 241, 217, 0.12);
+  --nacom-pass-app-border: rgba(131, 179, 255, 0.23);
+  --nacom-pass-app-glow: rgba(255, 145, 108, 0.08);
+}
+
+.nacom-pass-app-ultimate {
+  --nacom-pass-ultimate-ring: linear-gradient(
+    120deg,
+    rgba(129, 189, 255, 0.72),
+    rgba(114, 242, 217, 0.58),
+    rgba(255, 223, 132, 0.54),
+    rgba(255, 151, 112, 0.56),
+    rgba(129, 189, 255, 0.72)
+  );
+}
+
+.premium-muted {
+  border: 1px solid var(--border-soft);
+  background: var(--surface-muted);
+}
+
+.pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-muted) 82%, transparent);
+  padding: 0.5rem 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.input-field,
+.textarea-field {
+  width: 100%;
+  border: 1px solid var(--border-soft);
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, var(--surface-muted) 72%, var(--surface-elevated));
+  color: var(--text-primary);
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.input-field {
+  min-height: 3.35rem;
+  padding: 0.9rem 1rem;
+}
+
+.textarea-field {
+  padding: 1rem;
+}
+
+.input-field:focus,
+.textarea-field:focus {
+  border-color: color-mix(in srgb, var(--accent) 88%, white);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+  background: color-mix(in srgb, var(--surface-elevated) 92%, transparent);
+}
+
+.primary-button,
+.secondary-button,
+.ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  border-radius: 1rem;
+  font-weight: 600;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.primary-button {
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: var(--accent-contrast);
+  box-shadow: var(--shadow-accent);
+}
+
+.primary-button:hover:not(:disabled),
+.secondary-button:hover:not(:disabled),
+.ghost-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.secondary-button {
+  border: 1px solid var(--border-soft);
+  background: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
+  color: var(--text-primary);
+}
+
+.ghost-button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.auth-google-button {
+  justify-content: flex-start;
+  gap: 0.9rem;
+  border-color: color-mix(in srgb, var(--border-soft) 84%, rgba(255, 255, 255, 0.08));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 97%, white) 0%, color-mix(in srgb, var(--surface-panel) 95%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 32px rgba(2, 10, 22, 0.08);
+}
+
+.primary-button:disabled,
+.secondary-button:disabled,
+.ghost-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.soft-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent) 30%, transparent) transparent;
+}
+
+.soft-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.soft-scrollbar::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  background-clip: padding-box;
+}
+
+.soft-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-main-shell {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 82%, var(--nacom-pass-app-border, transparent));
+  border-radius: 1.85rem;
+  background:
+    radial-gradient(circle at 84% 14%, var(--nacom-pass-app-tint, transparent), transparent 30%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-panel) 96%, white) 0%, var(--surface-panel) 100%);
+  box-shadow: var(--shadow-large);
+}
+
+.app-main-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 10%, transparent), transparent 32%),
+    radial-gradient(circle at 18% 84%, var(--nacom-pass-app-highlight, transparent), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 20%);
+}
+
+.app-main-shell.nacom-pass-app-ultimate {
+  box-shadow:
+    var(--shadow-large),
+    0 0 0 1px rgba(134, 181, 255, 0.16),
+    0 0 28px rgba(91, 157, 255, 0.11),
+    0 0 46px rgba(255, 156, 112, 0.06);
+}
+
+.sidebar-shell {
+  position: relative;
+}
+
+.sidebar-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 18%),
+    radial-gradient(circle at top, color-mix(in srgb, var(--accent) 9%, transparent), transparent 36%),
+    radial-gradient(circle at 82% 24%, var(--nacom-pass-app-highlight, transparent), transparent 28%);
+}
+
+.sidebar-top-shell {
+  position: relative;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-soft) 92%, transparent);
+  padding: 1.2rem 1.12rem 1rem;
+}
+
+.sidebar-search-shell {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 84%, var(--nacom-pass-app-border, transparent));
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(circle at top right, var(--nacom-pass-app-tint, transparent), transparent 32%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 94%, transparent) 0%, color-mix(in srgb, var(--surface-row) 90%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 10px 24px rgba(2, 10, 22, 0.08);
+}
+
+.sidebar-section {
+  position: relative;
+  padding-top: 0.95rem;
+}
+
+.sidebar-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--border-soft) 100%, transparent) 12%,
+    color-mix(in srgb, var(--border-soft) 100%, transparent) 88%,
+    transparent 100%
+  );
+}
+
+.sidebar-empty-state {
+  border: 1px dashed color-mix(in srgb, var(--border-soft) 100%, transparent);
+  border-radius: 1.15rem;
+  background: color-mix(in srgb, var(--surface-muted) 92%, transparent);
+  padding: 1rem 1rem;
+  color: var(--text-secondary);
+}
+
+.sidebar-row {
+  position: relative;
+  border-radius: 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 16%, transparent);
+  background: color-mix(in srgb, var(--surface-row) 62%, transparent);
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.sidebar-row::before {
+  content: '';
+  position: absolute;
+  left: 0.4rem;
+  top: 0.7rem;
+  bottom: 0.7rem;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.sidebar-row:hover {
+  border-color: color-mix(in srgb, var(--border-soft) 92%, transparent);
+  background: color-mix(in srgb, var(--surface-row-hover) 88%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.sidebar-row-selected {
+  border-color: color-mix(in srgb, var(--border-strong) 72%, var(--nacom-pass-app-border, transparent));
+  background:
+    radial-gradient(circle at top right, var(--nacom-pass-app-highlight, transparent), transparent 34%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-row-active) 74%, var(--surface-elevated)) 0%, color-mix(in srgb, var(--surface-row-active) 46%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 14px 30px rgba(2, 10, 22, 0.1);
+}
+
+.nacom-pass-app-ultimate .sidebar-search-shell,
+.nacom-pass-app-ultimate .sidebar-row-selected {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 0 0 1px rgba(134, 181, 255, 0.12),
+    0 0 22px rgba(91, 157, 255, 0.08);
+}
+
+.sidebar-row-selected::before {
+  opacity: 1;
+}
+
+.conversation-row-button {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.conversation-row-preview {
+  margin-top: 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.conversation-row-time {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.conversation-row-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.conversation-row-status::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0.9;
+}
+
+.conversation-row-status-open::before {
+  background: var(--success);
+}
+
+.sidebar-row-action {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
+  color: var(--text-primary);
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.sidebar-row-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--border-strong) 82%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 54%, var(--surface-elevated));
+}
+
+.sidebar-row-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.sidebar-profile-shell {
+  border-top: 1px solid color-mix(in srgb, var(--border-soft) 92%, transparent);
+  padding: 0.72rem 0.9rem 0.88rem;
+}
+
+.sidebar-profile-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 94%, transparent);
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent) 0%, color-mix(in srgb, var(--surface-row) 90%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 12px 24px rgba(2, 10, 22, 0.06);
+}
+
+.sidebar-profile-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 14% 12%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 34%);
+  opacity: 0.9;
+}
+
+.sidebar-profile-card-compact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.82rem 0.88rem;
+  min-height: 5rem;
+}
+
+.sidebar-profile-meta {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.sidebar-profile-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sidebar-pass-button,
+.sidebar-icon-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
+  background: color-mix(in srgb, var(--surface-elevated) 95%, transparent);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 18px rgba(2, 10, 22, 0.08);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.sidebar-pass-button:hover:not(:disabled),
+.sidebar-icon-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--border-strong) 90%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface-elevated));
+}
+
+.sidebar-pass-button:disabled,
+.sidebar-icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.sidebar-pass-button {
+  gap: 0.45rem;
+  min-height: 2.45rem;
+  border-radius: 999px;
+  padding: 0 0.78rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text-primary) 88%, white);
+}
+
+.sidebar-pass-button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent-strong));
+  color: var(--accent-contrast);
+  box-shadow: 0 8px 16px rgba(52, 112, 210, 0.18);
+}
+
+.sidebar-icon-button {
+  width: 2.45rem;
+  min-width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 0.95rem;
+}
+
+.thread-surface {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 82%, var(--nacom-pass-app-border, transparent));
+  background:
+    radial-gradient(circle at 12% 10%, var(--nacom-pass-app-tint, transparent), transparent 28%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-strong) 96%, transparent) 0%, color-mix(in srgb, var(--surface-panel) 96%, transparent) 100%);
+  box-shadow: var(--shadow-soft);
+}
+
+.thread-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 5%, transparent), transparent 28%),
+    radial-gradient(circle at 84% 84%, var(--nacom-pass-app-highlight, transparent), transparent 26%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 18%);
+}
+
+.thread-surface.nacom-pass-app-ultimate {
+  box-shadow:
+    var(--shadow-soft),
+    0 0 0 1px rgba(134, 181, 255, 0.12),
+    0 0 24px rgba(91, 157, 255, 0.08),
+    0 0 42px rgba(255, 156, 112, 0.05);
+}
+
+.thread-empty-state {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
+  background: color-mix(in srgb, var(--surface-muted) 92%, transparent);
+}
+
+.message-day-chip {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
+  background: color-mix(in srgb, var(--surface-muted) 90%, transparent);
+}
+
+.composer-shell {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-panel) 96%, transparent) 0%, color-mix(in srgb, var(--surface-elevated) 95%, transparent) 100%);
+}
+
+.chat-header-shell.nacom-pass-app-theme {
+  border-color: color-mix(in srgb, var(--border-soft) 72%, var(--nacom-pass-app-border, transparent));
+  background:
+    radial-gradient(circle at top right, var(--nacom-pass-app-tint, transparent), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 78%);
+}
+
+.chat-header-shell.nacom-pass-app-ultimate {
+  box-shadow:
+    inset 0 -1px 0 rgba(134, 181, 255, 0.08),
+    0 0 18px rgba(91, 157, 255, 0.05);
+}
+
+.nacom-pass-app-theme .composer-shell {
+  border-color: color-mix(in srgb, var(--border-soft) 74%, var(--nacom-pass-app-border, transparent));
+  background:
+    radial-gradient(circle at top right, var(--nacom-pass-app-tint, transparent), transparent 34%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-panel) 96%, transparent) 0%, color-mix(in srgb, var(--surface-elevated) 95%, transparent) 100%);
+}
+
+.nacom-pass-app-ultimate .composer-shell {
+  box-shadow:
+    0 0 0 1px rgba(134, 181, 255, 0.08),
+    0 0 18px rgba(91, 157, 255, 0.05);
+}
+
+.nacom-pass-name {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.nacom-pass-name-plus {
+  background-image: linear-gradient(135deg, #d6e8ff 0%, #8dc3ff 44%, #5f9dff 100%);
+}
+
+.nacom-pass-name-premium {
+  background-image: linear-gradient(135deg, #f4fbff 0%, #8cd7ff 34%, #4fa4ff 66%, #7cf0d4 100%);
+}
+
+.nacom-pass-name-ultimate {
+  background-image: linear-gradient(120deg, #f7fbff 0%, #84c8ff 18%, #69f1cf 36%, #ffe083 54%, #ff9b78 72%, #8bb2ff 100%);
+  background-size: 240% 240%;
+  animation: nacom-pass-rainbow-shift 18s ease infinite;
+}
+
+.nacom-pass-verified {
+  border: 1px solid rgba(116, 183, 255, 0.28);
+  background: linear-gradient(180deg, rgba(117, 177, 255, 0.98), rgba(69, 133, 235, 0.98));
+  color: #f8fbff;
+  box-shadow: 0 12px 28px rgba(65, 129, 229, 0.24);
+}
+
+.nacom-pass-tier-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid rgba(122, 176, 255, 0.22);
+  background: linear-gradient(180deg, rgba(17, 33, 56, 0.92), rgba(11, 22, 38, 0.92));
+  padding: 0.42rem 0.78rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cfe7ff;
+}
+
+.nacom-pass-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.nacom-pass-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.95;
+}
+
+.nacom-pass-surface-default::before {
+  background:
+    linear-gradient(180deg, rgba(125, 183, 255, 0.07), transparent 34%),
+    radial-gradient(circle at top right, rgba(125, 183, 255, 0.12), transparent 36%);
+}
+
+.nacom-pass-surface-azure::before {
+  background:
+    linear-gradient(180deg, rgba(117, 191, 255, 0.11), transparent 34%),
+    radial-gradient(circle at 82% 18%, rgba(117, 191, 255, 0.18), transparent 34%);
+}
+
+.nacom-pass-surface-emerald::before {
+  background:
+    linear-gradient(180deg, rgba(91, 217, 178, 0.11), transparent 34%),
+    radial-gradient(circle at 82% 18%, rgba(91, 217, 178, 0.18), transparent 34%);
+}
+
+.nacom-pass-surface-rose::before {
+  background:
+    linear-gradient(180deg, rgba(255, 153, 177, 0.1), transparent 34%),
+    radial-gradient(circle at 82% 18%, rgba(255, 153, 177, 0.16), transparent 34%);
+}
+
+.nacom-pass-surface-sunset::before {
+  background:
+    linear-gradient(180deg, rgba(255, 178, 112, 0.11), transparent 34%),
+    radial-gradient(circle at 82% 18%, rgba(255, 143, 103, 0.17), transparent 34%);
+}
+
+.nacom-pass-surface-midnight::before {
+  background:
+    linear-gradient(180deg, rgba(144, 162, 255, 0.1), transparent 34%),
+    radial-gradient(circle at 82% 18%, rgba(144, 162, 255, 0.16), transparent 34%);
+}
+
+.nacom-pass-surface-rainbow::before {
+  background:
+    linear-gradient(120deg, rgba(119, 184, 255, 0.14), rgba(113, 244, 214, 0.11), rgba(255, 222, 139, 0.11), rgba(255, 145, 108, 0.13), rgba(119, 184, 255, 0.14));
+  background-size: 220% 220%;
+  animation: nacom-pass-rainbow-shift 20s ease infinite;
+}
+
+.nacom-pass-ultimate-glow {
+  animation: nacom-pass-glow-breathe 8s ease-in-out infinite;
+}
+
+.nacom-pass-ultimate-glow-soft {
+  animation-duration: 12s;
+}
+
+.nacom-pass-modal-shell {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 76%, var(--nacom-pass-app-border, rgba(138, 171, 223, 0.16)));
+  background:
+    radial-gradient(circle at 16% 14%, color-mix(in srgb, var(--nacom-pass-app-tint-strong, rgba(112, 177, 255, 0.28)) 100%, transparent), transparent 28%),
+    radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--nacom-pass-app-highlight, rgba(111, 241, 217, 0.18)) 100%, transparent), transparent 24%),
+    radial-gradient(circle at 80% 84%, color-mix(in srgb, var(--nacom-pass-app-glow, rgba(255, 171, 115, 0.16)) 100%, transparent), transparent 24%),
+    linear-gradient(135deg, rgba(6, 15, 29, 0.99) 0%, rgba(10, 20, 36, 0.98) 34%, rgba(11, 23, 41, 0.98) 68%, rgba(9, 18, 31, 0.99) 100%);
+  box-shadow:
+    0 38px 120px rgba(1, 8, 18, 0.54),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.nacom-pass-modal-shell.nacom-pass-app-ultimate {
+  box-shadow:
+    0 38px 120px rgba(1, 8, 18, 0.54),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(134, 181, 255, 0.14),
+    0 0 32px rgba(91, 157, 255, 0.1),
+    0 0 52px rgba(255, 156, 112, 0.06);
+}
+
+.nacom-pass-modal-shell::before,
+.nacom-pass-modal-shell::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(14px);
+  opacity: 0.95;
+  animation: nacom-pass-modal-drift 20s ease-in-out infinite;
+}
+
+.nacom-pass-modal-shell::before {
+  top: -7rem;
+  left: -5rem;
+  width: 20rem;
+  height: 20rem;
+  background: radial-gradient(circle, rgba(125, 191, 255, 0.24) 0%, rgba(125, 191, 255, 0.04) 58%, transparent 74%);
+}
+
+.nacom-pass-modal-shell::after {
+  right: -7rem;
+  bottom: -8rem;
+  width: 24rem;
+  height: 24rem;
+  background: radial-gradient(circle, rgba(255, 162, 116, 0.2) 0%, rgba(113, 241, 217, 0.08) 48%, transparent 74%);
+  animation-direction: reverse;
+  animation-duration: 24s;
+}
+
+.nacom-pass-modal-inner {
+  position: relative;
+  z-index: 1;
+  padding: 1.45rem;
+}
+
+.nacom-pass-modal-top-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.nacom-pass-modal-hero,
+.nacom-pass-modal-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 94%, rgba(137, 173, 231, 0.12));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 16px 34px rgba(2, 10, 22, 0.16);
+}
+
+.nacom-pass-modal-hero {
+  background:
+    radial-gradient(circle at top left, rgba(119, 184, 255, 0.24), transparent 34%),
+    radial-gradient(circle at 72% 18%, rgba(115, 241, 218, 0.12), transparent 28%),
+    linear-gradient(145deg, rgba(13, 26, 45, 0.96), rgba(9, 20, 36, 0.94));
+}
+
+.nacom-pass-modal-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.06), transparent 28%),
+    radial-gradient(circle at 78% 78%, rgba(255, 184, 126, 0.12), transparent 26%);
+}
+
+.nacom-pass-modal-panel {
+  background:
+    linear-gradient(180deg, rgba(15, 28, 47, 0.94), rgba(11, 23, 39, 0.96)),
+    radial-gradient(circle at top right, rgba(110, 178, 255, 0.1), transparent 34%);
+}
+
+.nacom-pass-modal-side-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.nacom-pass-modal-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(124, 178, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.48rem 0.82rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #d7e9ff;
+  backdrop-filter: blur(12px);
+}
+
+.nacom-pass-modal-tier-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.nacom-pass-modal-tier-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 36px rgba(2, 10, 22, 0.14);
+}
+
+.nacom-pass-modal-tier-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 26%);
+}
+
+.nacom-pass-modal-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 94%, transparent);
+  border-radius: 1.3rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  padding: 0.9rem 1rem;
+  backdrop-filter: blur(10px);
+}
+
+.nacom-pass-app-theme .nacom-pass-status-panel,
+.nacom-pass-app-theme .nacom-pass-modal-panel,
+.nacom-pass-app-theme .nacom-pass-modal-tier-card,
+.nacom-pass-app-theme .nacom-pass-modal-benefit {
+  border-color: color-mix(in srgb, var(--border-soft) 76%, var(--nacom-pass-app-border, transparent));
+}
+
+.nacom-pass-app-theme .nacom-pass-modal-panel,
+.nacom-pass-app-theme .nacom-pass-modal-benefit {
+  background:
+    radial-gradient(circle at top right, var(--nacom-pass-app-tint, transparent), transparent 32%),
+    linear-gradient(180deg, rgba(15, 28, 47, 0.94), rgba(11, 23, 39, 0.96));
+}
+
+.nacom-pass-app-ultimate .nacom-pass-status-panel,
+.nacom-pass-app-ultimate .nacom-pass-modal-panel,
+.nacom-pass-app-ultimate .nacom-pass-modal-tier-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(134, 181, 255, 0.1),
+    0 0 20px rgba(91, 157, 255, 0.06);
+}
+
+.nacom-pass-status-panel {
+  border: 1px solid rgba(127, 173, 255, 0.18);
+  background:
+    linear-gradient(180deg, rgba(14, 29, 49, 0.92), rgba(11, 22, 38, 0.94)),
+    radial-gradient(circle at top left, rgba(109, 170, 255, 0.14), transparent 38%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 36px rgba(2, 10, 22, 0.16);
+}
+
+.nacom-pass-tier-card-plus {
+  border-color: rgba(119, 177, 255, 0.18);
+  background: linear-gradient(180deg, rgba(14, 27, 46, 0.9), rgba(11, 22, 37, 0.96));
+}
+
+.nacom-pass-tier-card-premium {
+  border-color: rgba(111, 201, 255, 0.18);
+  background:
+    linear-gradient(180deg, rgba(14, 28, 47, 0.9), rgba(10, 22, 36, 0.96)),
+    radial-gradient(circle at top right, rgba(111, 201, 255, 0.13), transparent 38%);
+}
+
+.nacom-pass-tier-card-ultimate {
+  border-color: rgba(132, 180, 255, 0.22);
+  background:
+    linear-gradient(180deg, rgba(14, 27, 46, 0.9), rgba(10, 22, 36, 0.96)),
+    linear-gradient(120deg, rgba(119, 184, 255, 0.08), rgba(113, 244, 214, 0.05), rgba(255, 222, 139, 0.05), rgba(255, 145, 108, 0.08));
+}
+
+@media (max-width: 767px) {
+  .app-main-shell {
+    border-radius: 1.55rem;
+  }
+
+  .sidebar-top-shell {
+    padding: 1rem 0.92rem 0.88rem;
+  }
+
+  .sidebar-profile-shell {
+    padding: 0.68rem 0.8rem 0.8rem;
+  }
+
+  .sidebar-profile-card-compact {
+    gap: 0.68rem;
+    padding: 0.75rem 0.78rem;
+    min-height: 4.7rem;
+  }
+
+  .sidebar-pass-button {
+    min-height: 2.32rem;
+    padding: 0 0.68rem;
+    font-size: 0.64rem;
+  }
+
+  .sidebar-icon-button {
+    width: 2.32rem;
+    min-width: 2.32rem;
+    height: 2.32rem;
+  }
+
+  .nacom-pass-modal-inner {
+    padding: 1rem;
+  }
+
+  .nacom-pass-modal-shell {
+    border-radius: 1.9rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .nacom-pass-modal-inner {
+    padding: 1.8rem;
+  }
+
+  .nacom-pass-modal-top-grid {
+    grid-template-columns: minmax(0, 1.18fr) minmax(360px, 0.82fr);
+    align-items: stretch;
+  }
+
+  .nacom-pass-modal-tier-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1400px) {
+  .nacom-pass-modal-inner {
+    padding: 2.15rem;
+  }
+}

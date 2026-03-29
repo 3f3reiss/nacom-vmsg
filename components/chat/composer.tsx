@@ -1,0 +1,88 @@
+import { KeyboardEvent } from 'react'
+import { NoticeBanner } from '../ui/notice-banner'
+
+type ComposerProps = {
+  value: string
+  placeholder: string
+  hint: string
+  recipientName?: string | null
+  disabled?: boolean
+  sending: boolean
+  sendLabel: string
+  sendingLabel: string
+  errorMessage?: string
+  onChange: (value: string) => void
+  onSubmit: () => void
+}
+
+export function Composer({
+  value,
+  placeholder,
+  hint,
+  recipientName,
+  disabled,
+  sending,
+  sendLabel,
+  sendingLabel,
+  errorMessage,
+  onChange,
+  onSubmit,
+}: ComposerProps) {
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      onSubmit()
+    }
+  }
+
+  return (
+    <div className="composer-shell rounded-[24px] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--text-muted)]">
+            {recipientName || hint}
+          </p>
+          <p className="mt-2 text-sm text-[color:var(--text-secondary)]">{hint}</p>
+        </div>
+
+        <div className="hidden items-center gap-2 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--text-secondary)] sm:inline-flex">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              sending ? 'bg-[color:var(--accent)]' : 'bg-[color:var(--success)]'
+            }`}
+          />
+          {sending ? sendingLabel : sendLabel}
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="min-h-[7rem] flex-1 rounded-[20px] border border-[color:var(--border-soft)] bg-[color:var(--surface-canvas)] p-2">
+          <textarea
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            disabled={disabled}
+            rows={3}
+            className="textarea-field min-h-[5.8rem] resize-none border-transparent bg-transparent text-sm leading-6 shadow-none disabled:cursor-not-allowed disabled:opacity-60"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={onSubmit}
+          disabled={disabled || !value.trim() || sending}
+          className="primary-button h-14 min-w-[150px] rounded-[18px] px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {sending ? sendingLabel : sendLabel}
+        </button>
+      </div>
+
+      {errorMessage ? (
+        <div className="mt-3">
+          <NoticeBanner message={errorMessage} tone="error" />
+        </div>
+      ) : null}
+    </div>
+  )
+}
