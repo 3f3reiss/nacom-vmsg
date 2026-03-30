@@ -143,8 +143,8 @@ function SettingsPanelContent({
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-[rgba(4,10,20,0.56)] backdrop-blur-sm">
       <button type="button" onClick={onClose} className="absolute inset-0" aria-label={labels.close} />
-      <motion.aside initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.22, ease: 'easeOut' }} className="soft-scrollbar absolute inset-y-0 right-0 flex w-full max-w-[660px] flex-col overflow-y-auto border-l border-[color:var(--border-soft)] bg-[color:var(--surface-panel)] p-5 shadow-[var(--shadow-large)] backdrop-blur-2xl sm:p-6">
-        <div className="sticky top-0 z-20 -mx-5 -mt-5 mb-5 border-b border-[color:var(--border-soft)] bg-[color:var(--surface-panel)]/95 px-5 pb-4 pt-5 backdrop-blur-2xl sm:-mx-6 sm:px-6 sm:pt-6">
+      <motion.aside initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.22, ease: 'easeOut' }} className="soft-scrollbar absolute inset-0 flex w-full flex-col overflow-y-auto bg-[color:var(--surface-panel)] p-4 shadow-[var(--shadow-large)] backdrop-blur-2xl sm:right-0 sm:left-auto sm:max-w-[660px] sm:border-l sm:border-[color:var(--border-soft)] sm:p-6">
+        <div className="mb-5 border-b border-[color:var(--border-soft)] pb-4 sm:pb-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[color:var(--accent-strong)]">{labels.title}</p>

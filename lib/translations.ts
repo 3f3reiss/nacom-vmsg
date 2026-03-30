@@ -132,6 +132,7 @@ export const translations = {
       requestIncomingHint: 'Bu kişiyle yazışmak için isteği onaylamanız gerekiyor.',
       requestOutgoingHint: 'Karşı taraf isteği onayladıktan sonra konuşma açılacak.',
       requestRequiredComposer: 'Mesajlaşma için önce sohbet isteğinin onaylanması gerekir.',
+      backToInbox: 'Mesaj listesine dön',
     },
     settings: {
       title: 'Profil ve ayarlar',
@@ -368,6 +369,7 @@ export const translations = {
       requestIncomingHint: 'You need to approve this request before messaging.',
       requestOutgoingHint: 'The conversation will activate after the other person approves.',
       requestRequiredComposer: 'Messaging will unlock after the chat request is approved.',
+      backToInbox: 'Back to inbox',
     },
     settings: {
       title: 'Profile and settings',

@@ -37,8 +37,11 @@ type ChatHeaderProps = {
     conversationNotCreated: string
     lastActivity: string
     noBio: string
+    backToInbox: string
   }
   onStartConversation: () => void
+  showMobileBackButton?: boolean
+  onMobileBack?: () => void
 }
 
 export function ChatHeader({
@@ -55,6 +58,8 @@ export function ChatHeader({
   lastMessageAt,
   labels,
   onStartConversation,
+  showMobileBackButton = false,
+  onMobileBack,
 }: ChatHeaderProps) {
   const profileName = profile ? getProfileName(profile) : labels.conversationWith
   const hasPresence = Boolean(profile?.last_seen_at)
@@ -73,6 +78,31 @@ export function ChatHeader({
     <header
       className={`chat-header-shell border-b border-[color:var(--border-soft)] px-4 py-4 sm:px-5 sm:py-5 ${appThemeClass} ${appGlowClass} ${surfaceClass}`.trim()}
     >
+      {showMobileBackButton ? (
+        <div className="mb-4 xl:hidden">
+          <button
+            type="button"
+            onClick={onMobileBack}
+            className="secondary-button min-h-10 rounded-[14px] px-3 text-xs font-semibold"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              className="h-4 w-4 stroke-current"
+              fill="none"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12.5 4.5L7 10l5.5 5.5"
+              />
+            </svg>
+            {labels.backToInbox}
+          </button>
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar name={profileName} src={avatarUrl} size="lg" />

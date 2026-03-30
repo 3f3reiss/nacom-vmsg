@@ -1188,6 +1188,11 @@ a {
 }
 
 @media (max-width: 767px) {
+  .sidebar-shell,
+  .app-main-shell {
+    min-height: 100%;
+  }
+
   .app-main-shell {
     border-radius: 1.55rem;
   }
@@ -1197,7 +1202,7 @@ a {
   }
 
   .sidebar-profile-shell {
-    padding: 0.68rem 0.8rem 0.8rem;
+    padding: 0.68rem 0.8rem calc(0.8rem + env(safe-area-inset-bottom));
   }
 
   .sidebar-profile-card-compact {
@@ -1224,6 +1229,23 @@ a {
 
   .nacom-pass-modal-shell {
     border-radius: 1.9rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .sidebar-profile-card-compact {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.72rem;
+  }
+
+  .sidebar-profile-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .sidebar-pass-button {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }
 

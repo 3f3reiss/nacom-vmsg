@@ -66,6 +66,8 @@ type NoticeState = {
   tone: 'success' | 'error' | 'info'
 }
 
+type MobileView = 'inbox' | 'thread'
+
 export function ChatScreen() {
   const router = useRouter()
   const { language, setLanguage, theme, setTheme } = useAppPreferences()
@@ -105,6 +107,7 @@ export function ChatScreen() {
   const [chatNotice, setChatNotice] = useState<NoticeState | null>(null)
   const [settingsNotice, setSettingsNotice] = useState<NoticeState | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [mobileView, setMobileView] = useState<MobileView>('inbox')
 
   const deferredSearchValue = useDeferredValue(searchValue)
 
@@ -405,6 +408,7 @@ export function ChatScreen() {
   }, [messagesByConversation, selectedConversation?.id])
 
   const lastMessage = selectedMessages[selectedMessages.length - 1] ?? null
+  const isMobileThreadView = mobileView === 'thread' && Boolean(selectedProfile)
   const getErrorMessage = useCallback(
     (error: unknown, fallback: string) => normalizeErrorMessage(error, language, fallback),
     [language]
@@ -1497,6 +1501,12 @@ export function ChatScreen() {
   }, [myProfile?.language, myProfile?.theme, setLanguage, setTheme])
 
   useEffect(() => {
+    if (!selectedProfile && mobileView === 'thread') {
+      setMobileView('inbox')
+    }
+  }, [mobileView, selectedProfile])
+
+  useEffect(() => {
     if (
       selectedProfileId &&
       profileMap.has(selectedProfileId) &&
@@ -1537,83 +1547,86 @@ export function ChatScreen() {
   }, [selectedMessages, selectedProfile?.id])
 
   return (
-    <main className="min-h-screen px-1.5 py-1.5 sm:px-2 sm:py-2 lg:px-2.5 lg:py-2.5 xl:px-3 xl:py-3">
+    <main className="min-h-[100dvh] px-1.5 py-1.5 sm:px-2 sm:py-2 lg:px-2.5 lg:py-2.5 xl:px-3 xl:py-3">
       <ToastStack items={toasts} />
       <div className="mx-auto w-full max-w-[2040px]">
-        <div className="grid min-h-[calc(100vh-0.25rem)] gap-2 sm:gap-2.5 xl:grid-cols-[430px_minmax(0,1fr)] 2xl:grid-cols-[460px_minmax(0,1fr)]">
-          <ChatSidebar
-            language={language}
-            labels={{
-              appName: text.common.appName,
-              title: text.chat.sidebarTitle,
-              subtitle: text.chat.sidebarSubtitle,
-              directoryLabel: text.chat.directoryLabel,
-              searchPlaceholder: text.chat.searchPlaceholder,
-              conversationEmptyLabel: hasActiveSearch
-                ? text.chat.emptySearch
-                : text.chat.emptyConversationList,
-              conversationsLabel: text.chat.sidebarTitle,
-              existingConversation: text.chat.existingConversation,
-              selfProfile: text.chat.selfProfile,
-              settingsButton: text.chat.settingsButton,
-              nacomPassButton: text.nacomPass.title,
-              secureSession: text.chat.secureSession,
-              requestsTitle: text.chat.requestsTitle,
-              requestsEmpty: text.chat.requestsEmpty,
-              requestIncoming: text.chat.requestIncoming,
-              requestOutgoing: text.chat.requestOutgoing,
-              requestSend: text.chat.requestSend,
-              requestAccept: text.chat.requestAccept,
-              requestReject: text.chat.requestReject,
-              requestCancel: text.chat.requestCancel,
-              requestIncomingHint: text.chat.requestIncomingHint,
-              requestOutgoingHint: text.chat.requestOutgoingHint,
-              privateSearchTitle: text.chat.privateSearchTitle,
-              privateSearchDescription: text.chat.privateSearchDescription,
-              privateSearchPlaceholder: text.chat.privateSearchPlaceholder,
-              privateSearchAction: text.chat.privateSearchAction,
-              privateSearchHint: text.chat.privateSearchHint,
-              privateSearchEmpty: text.chat.privateSearchEmpty,
-              privateSearchResult: text.chat.privateSearchResult,
-              privateSearchLocked: text.chat.privateSearchLocked,
-            }}
-            currentProfile={myProfile}
-            currentAvatarUrl={myProfile ? avatarUrls[myProfile.id] : null}
-            currentMembership={myNacomPassMembership}
-            currentPreferences={myNacomPassPreferences}
-            requestItems={pendingRequestItems}
-            conversationItems={filteredConversationItems}
-            selectedProfileId={selectedProfile?.id ?? null}
-            searchValue={searchValue}
-            onSearchChange={setSearchValue}
-            onSelectProfile={(profileId) => {
-              setSelectedProfileId(profileId)
-              setComposerValue('')
-              setChatNotice(null)
-            }}
-            onSendChatRequest={(profileId) => void handleCreateChatRequest(profileId)}
-            onAcceptRequest={(requestId) => void handleRespondToRequest(requestId, 'accepted')}
-            onRejectRequest={(requestId) => void handleRespondToRequest(requestId, 'rejected')}
-            onCancelRequest={(requestId) => void handleCancelChatRequest(requestId)}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-            onOpenNacomPass={() => setIsNacomPassOpen(true)}
-            avatarUrls={avatarUrls}
-            membershipsByUserId={membershipsByUserId}
-            summary={{
-              requests: pendingRequestItems.length,
-              conversations: filteredConversationItems.length,
-            }}
-            privateSearchValue={privateSearchValue}
-            onPrivateSearchChange={setPrivateSearchValue}
-            onPrivateSearchSubmit={() => void handlePrivateSearch()}
-            privateSearchLoading={isPrivateSearchLoading}
-            privateSearchMessage={privateSearchMessage}
-            privateSearchResult={resolvedPrivateSearchResult}
-            requestActionKey={requestActionKey}
-          />
+        <div className="grid min-h-[calc(100dvh-0.75rem)] gap-2 sm:min-h-[calc(100dvh-1rem)] sm:gap-2.5 lg:min-h-[calc(100dvh-1.25rem)] xl:grid-cols-[430px_minmax(0,1fr)] 2xl:grid-cols-[460px_minmax(0,1fr)]">
+          <div className={`min-h-0 ${isMobileThreadView ? 'hidden xl:block' : 'block'}`}>
+            <ChatSidebar
+              language={language}
+              labels={{
+                appName: text.common.appName,
+                title: text.chat.sidebarTitle,
+                subtitle: text.chat.sidebarSubtitle,
+                directoryLabel: text.chat.directoryLabel,
+                searchPlaceholder: text.chat.searchPlaceholder,
+                conversationEmptyLabel: hasActiveSearch
+                  ? text.chat.emptySearch
+                  : text.chat.emptyConversationList,
+                conversationsLabel: text.chat.sidebarTitle,
+                existingConversation: text.chat.existingConversation,
+                selfProfile: text.chat.selfProfile,
+                settingsButton: text.chat.settingsButton,
+                nacomPassButton: text.nacomPass.title,
+                secureSession: text.chat.secureSession,
+                requestsTitle: text.chat.requestsTitle,
+                requestsEmpty: text.chat.requestsEmpty,
+                requestIncoming: text.chat.requestIncoming,
+                requestOutgoing: text.chat.requestOutgoing,
+                requestSend: text.chat.requestSend,
+                requestAccept: text.chat.requestAccept,
+                requestReject: text.chat.requestReject,
+                requestCancel: text.chat.requestCancel,
+                requestIncomingHint: text.chat.requestIncomingHint,
+                requestOutgoingHint: text.chat.requestOutgoingHint,
+                privateSearchTitle: text.chat.privateSearchTitle,
+                privateSearchDescription: text.chat.privateSearchDescription,
+                privateSearchPlaceholder: text.chat.privateSearchPlaceholder,
+                privateSearchAction: text.chat.privateSearchAction,
+                privateSearchHint: text.chat.privateSearchHint,
+                privateSearchEmpty: text.chat.privateSearchEmpty,
+                privateSearchResult: text.chat.privateSearchResult,
+                privateSearchLocked: text.chat.privateSearchLocked,
+              }}
+              currentProfile={myProfile}
+              currentAvatarUrl={myProfile ? avatarUrls[myProfile.id] : null}
+              currentMembership={myNacomPassMembership}
+              currentPreferences={myNacomPassPreferences}
+              requestItems={pendingRequestItems}
+              conversationItems={filteredConversationItems}
+              selectedProfileId={selectedProfile?.id ?? null}
+              searchValue={searchValue}
+              onSearchChange={setSearchValue}
+              onSelectProfile={(profileId) => {
+                setSelectedProfileId(profileId)
+                setComposerValue('')
+                setChatNotice(null)
+                setMobileView('thread')
+              }}
+              onSendChatRequest={(profileId) => void handleCreateChatRequest(profileId)}
+              onAcceptRequest={(requestId) => void handleRespondToRequest(requestId, 'accepted')}
+              onRejectRequest={(requestId) => void handleRespondToRequest(requestId, 'rejected')}
+              onCancelRequest={(requestId) => void handleCancelChatRequest(requestId)}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onOpenNacomPass={() => setIsNacomPassOpen(true)}
+              avatarUrls={avatarUrls}
+              membershipsByUserId={membershipsByUserId}
+              summary={{
+                requests: pendingRequestItems.length,
+                conversations: filteredConversationItems.length,
+              }}
+              privateSearchValue={privateSearchValue}
+              onPrivateSearchChange={setPrivateSearchValue}
+              onPrivateSearchSubmit={() => void handlePrivateSearch()}
+              privateSearchLoading={isPrivateSearchLoading}
+              privateSearchMessage={privateSearchMessage}
+              privateSearchResult={resolvedPrivateSearchResult}
+              requestActionKey={requestActionKey}
+            />
+          </div>
 
           <section
-            className={`app-main-shell relative flex min-h-0 flex-col ${myAppThemeClass} ${myAppGlowClass}`.trim()}
+            className={`app-main-shell relative min-h-0 flex-col ${isMobileThreadView ? 'flex' : 'hidden'} xl:flex ${myAppThemeClass} ${myAppGlowClass}`.trim()}
           >
             <ChatHeader
               profile={selectedProfile}
@@ -1632,14 +1645,17 @@ export function ChatScreen() {
                 conversationNotCreated: text.chat.conversationNotCreated,
                 lastActivity: text.chat.lastActivity,
                 noBio: text.chat.noBio,
+                backToInbox: text.chat.backToInbox,
               }}
               lastMessageAt={lastMessage?.created_at ?? null}
               allowConversationStart={false}
               onStartConversation={() => {}}
               isCreatingConversation={pendingConversationProfileId === selectedProfile?.id}
+              showMobileBackButton={isMobileThreadView}
+              onMobileBack={() => setMobileView('inbox')}
             />
 
-            <div className="relative flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 sm:gap-3 sm:p-3.5 lg:p-4">
+            <div className="relative flex min-h-0 flex-1 flex-col gap-2 p-2 sm:gap-3 sm:p-3.5 lg:p-4">
               {chatNotice ? (
                 <NoticeBanner message={chatNotice.message} tone={chatNotice.tone} />
               ) : null}
