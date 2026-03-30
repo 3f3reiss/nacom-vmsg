@@ -68,6 +68,93 @@ type NoticeState = {
 
 type MobileView = 'inbox' | 'thread'
 
+const MESSAGE_RECONCILIATION_WINDOW_MS = 15_000
+
+function parseConversationMessage(row: unknown): ConversationMessage | null {
+  if (!row || typeof row !== 'object') {
+    return null
+  }
+
+  const candidate = row as Record<string, unknown>
+
+  if (
+    typeof candidate.id !== 'string' ||
+    typeof candidate.conversation_id !== 'string' ||
+    typeof candidate.content !== 'string' ||
+    typeof candidate.created_at !== 'string'
+  ) {
+    return null
+  }
+
+  return {
+    id: candidate.id,
+    conversation_id: candidate.conversation_id,
+    sender_id: typeof candidate.sender_id === 'string' ? candidate.sender_id : null,
+    message_type: candidate.message_type === 'system' ? 'system' : 'text',
+    content: candidate.content,
+    created_at: candidate.created_at,
+    deleted_at: typeof candidate.deleted_at === 'string' ? candidate.deleted_at : null,
+    client_id: typeof candidate.client_id === 'string' ? candidate.client_id : undefined,
+    client_created_at:
+      typeof candidate.client_created_at === 'string' ? candidate.client_created_at : undefined,
+  }
+}
+
+function parseMessageId(row: unknown) {
+  if (!row || typeof row !== 'object') {
+    return null
+  }
+
+  const candidate = row as Record<string, unknown>
+  return typeof candidate.id === 'string' ? candidate.id : null
+}
+
+function getMessageTimestampValue(message: ConversationMessage) {
+  const timestamp = new Date(message.created_at).getTime()
+  return Number.isNaN(timestamp) ? 0 : timestamp
+}
+
+function getStableMessageTimestampValue(message: ConversationMessage) {
+  const stableTimestamp = new Date(message.client_created_at ?? message.created_at).getTime()
+  return Number.isNaN(stableTimestamp) ? 0 : stableTimestamp
+}
+
+function sortConversationMessages(items: ConversationMessage[]) {
+  return [...items].sort((left, right) => {
+    const timeDifference =
+      getStableMessageTimestampValue(left) - getStableMessageTimestampValue(right)
+
+    if (timeDifference !== 0) {
+      return timeDifference
+    }
+
+    return left.id.localeCompare(right.id)
+  })
+}
+
+function matchesOptimisticMessage(
+  optimisticMessage: ConversationMessage,
+  incomingMessage: ConversationMessage
+) {
+  if (optimisticMessage.delivery_state !== 'pending') {
+    return false
+  }
+
+  if (
+    optimisticMessage.conversation_id !== incomingMessage.conversation_id ||
+    optimisticMessage.sender_id !== incomingMessage.sender_id ||
+    optimisticMessage.content !== incomingMessage.content
+  ) {
+    return false
+  }
+
+  return (
+    Math.abs(
+      getMessageTimestampValue(optimisticMessage) - getMessageTimestampValue(incomingMessage)
+    ) <= MESSAGE_RECONCILIATION_WINDOW_MS
+  )
+}
+
 export function ChatScreen() {
   const router = useRouter()
   const { language, setLanguage, theme, setTheme } = useAppPreferences()
@@ -157,6 +244,15 @@ export function ChatScreen() {
     myNacomPassMembership,
     myNacomPassPreferences
   )
+  const refreshTimeoutRef = useRef<number | null>(null)
+  const conversationIds = useMemo(() => conversations.map((conversation) => conversation.id), [
+    conversations,
+  ])
+  const conversationIdsKey = useMemo(
+    () => [...conversationIds].sort().join(','),
+    [conversationIds]
+  )
+  const conversationIdSet = useMemo(() => new Set(conversationIds), [conversationIds])
 
   const messagesByConversation = useMemo(() => {
     const grouped = new Map<string, ConversationMessage[]>()
@@ -409,6 +505,130 @@ export function ChatScreen() {
 
   const lastMessage = selectedMessages[selectedMessages.length - 1] ?? null
   const isMobileThreadView = mobileView === 'thread' && Boolean(selectedProfile)
+
+  const updateConversationLastMessage = useCallback((conversationId: string, createdAt: string) => {
+    setConversations((currentConversations) =>
+      currentConversations.map((conversation) => {
+        if (conversation.id !== conversationId) {
+          return conversation
+        }
+
+        if (
+          conversation.last_message_at &&
+          new Date(conversation.last_message_at).getTime() > new Date(createdAt).getTime()
+        ) {
+          return conversation
+        }
+
+        return {
+          ...conversation,
+          last_message_at: createdAt,
+        }
+      })
+    )
+  }, [])
+
+  const addOptimisticMessage = useCallback(
+    (message: ConversationMessage) => {
+      setMessages((currentMessages) => sortConversationMessages([...currentMessages, message]))
+      updateConversationLastMessage(message.conversation_id, message.created_at)
+    },
+    [updateConversationLastMessage]
+  )
+
+  const markMessageDeliveryState = useCallback(
+    (messageId: string, deliveryState: ConversationMessage['delivery_state']) => {
+      setMessages((currentMessages) =>
+        currentMessages.map((message) =>
+          message.id === messageId
+            ? {
+                ...message,
+                delivery_state: deliveryState,
+              }
+            : message
+        )
+      )
+    },
+    []
+  )
+
+  const mergeIncomingMessage = useCallback(
+    (incomingMessage: ConversationMessage, optimisticId?: string | null) => {
+      if (incomingMessage.deleted_at) {
+        setMessages((currentMessages) =>
+          currentMessages.filter(
+            (message) => message.id !== incomingMessage.id && message.id !== optimisticId
+          )
+        )
+        return
+      }
+
+      setMessages((currentMessages) => {
+        const oldestPendingOwnMessage =
+          incomingMessage.sender_id === currentProfileId
+            ? currentMessages
+                .filter(
+                  (message) =>
+                    message.delivery_state === 'pending' &&
+                    message.sender_id === currentProfileId &&
+                    message.conversation_id === incomingMessage.conversation_id
+                )
+                .sort(
+                  (left, right) =>
+                    getStableMessageTimestampValue(left) - getStableMessageTimestampValue(right)
+                )[0] ?? null
+            : null
+        const fallbackOptimisticMessage =
+          currentMessages
+            .filter((message) => matchesOptimisticMessage(message, incomingMessage))
+            .sort(
+              (left, right) =>
+                Math.abs(
+                  getMessageTimestampValue(left) - getMessageTimestampValue(incomingMessage)
+                ) -
+                Math.abs(
+                  getMessageTimestampValue(right) - getMessageTimestampValue(incomingMessage)
+                )
+            )[0] ?? null
+        const matchedOptimisticMessage =
+          currentMessages.find((message) => message.id === optimisticId) ??
+          oldestPendingOwnMessage ??
+          fallbackOptimisticMessage ??
+          null
+        const resolvedOptimisticId = matchedOptimisticMessage?.id ?? optimisticId
+        const nextMessages = currentMessages.filter((message) => {
+          if (message.id === incomingMessage.id || message.id === resolvedOptimisticId) {
+            return false
+          }
+
+          return true
+        })
+
+        if (matchedOptimisticMessage) {
+          const reconciledMessage: ConversationMessage = {
+            ...incomingMessage,
+            client_id: matchedOptimisticMessage.client_id,
+            client_created_at: matchedOptimisticMessage.client_created_at,
+          }
+
+          nextMessages.push(reconciledMessage)
+        } else {
+          nextMessages.push(incomingMessage)
+        }
+
+        return sortConversationMessages(nextMessages)
+      })
+      updateConversationLastMessage(incomingMessage.conversation_id, incomingMessage.created_at)
+    },
+    [currentProfileId, updateConversationLastMessage]
+  )
+
+  const removeMessage = useCallback((messageId: string) => {
+    setMessages((currentMessages) =>
+      currentMessages.filter((message) => message.id !== messageId)
+    )
+  }, [])
+
   const getErrorMessage = useCallback(
     (error: unknown, fallback: string) => normalizeErrorMessage(error, language, fallback),
     [language]
@@ -607,12 +827,56 @@ export function ChatScreen() {
     setProfiles(mergedProfiles)
     setParticipants(safeParticipants)
     setConversations(safeConversations)
-    setMessages(safeMessages)
+    setMessages((currentMessages) => {
+      const transientMessages = currentMessages.filter((message) => Boolean(message.delivery_state))
+      const mergedMessages = [...safeMessages]
+
+      for (const transientMessage of transientMessages) {
+        const hasConfirmedMatch = mergedMessages.some(
+          (message) =>
+            message.id === transientMessage.id || matchesOptimisticMessage(transientMessage, message)
+        )
+
+        if (!hasConfirmedMatch) {
+          mergedMessages.push(transientMessage)
+        }
+      }
+
+      return sortConversationMessages(mergedMessages)
+    })
     setChatRequests(safeChatRequests)
     setNacomPassMemberships(safeNacomPassMemberships)
     setNacomPassPreferences(safeNacomPassPreferences)
     setAvatarUrls(Object.fromEntries(avatarEntries))
   }, [getErrorMessage, text.errors.generic])
+
+  const queueMessagingRefresh = useCallback(
+    (currentUser: User, delayMs = 120) => {
+      if (refreshTimeoutRef.current !== null) {
+        return
+      }
+
+      refreshTimeoutRef.current = window.setTimeout(() => {
+        refreshTimeoutRef.current = null
+
+        void loadMessagingData(currentUser).catch((loadError: unknown) => {
+          setChatNotice({
+            message: getErrorMessage(loadError, text.errors.generic),
+            tone: 'error',
+          })
+        })
+      }, delayMs)
+    },
+    [getErrorMessage, loadMessagingData, text.errors.generic]
+  )
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimeoutRef.current !== null) {
+        window.clearTimeout(refreshTimeoutRef.current)
+      }
+    }
+  }, [])
 
   const handlePrivateSearch = useCallback(async () => {
     const rawValue = privateSearchValue.trim()
@@ -1005,14 +1269,39 @@ export function ChatScreen() {
       }
     }
 
-    const { error } = await supabase.from('conversation_messages').insert({
+    const clientId =
+      globalThis.crypto?.randomUUID?.() ??
+      `client-${Date.now()}-${Math.floor(Math.random() * 100000)}`
+    const clientCreatedAt = new Date().toISOString()
+    const optimisticMessage: ConversationMessage = {
+      id: `optimistic-${clientId}`,
       conversation_id: conversationId,
       sender_id: currentProfileId,
-      content: trimmedText,
       message_type: 'text',
-    })
+      content: trimmedText,
+      created_at: clientCreatedAt,
+      deleted_at: null,
+      client_id: clientId,
+      client_created_at: clientCreatedAt,
+      delivery_state: 'pending',
+    }
+
+    setComposerValue('')
+    addOptimisticMessage(optimisticMessage)
+
+    const { data: insertedMessageRow, error } = await supabase
+      .from('conversation_messages')
+      .insert({
+        conversation_id: conversationId,
+        sender_id: currentProfileId,
+        content: trimmedText,
+        message_type: 'text',
+      })
+      .select('id, conversation_id, sender_id, message_type, content, created_at, deleted_at')
+      .single()
 
     if (error) {
+      markMessageDeliveryState(optimisticMessage.id, 'failed')
       setChatNotice({
         message: getErrorMessage(error, text.errors.generic),
         tone: 'error',
@@ -1021,31 +1310,24 @@ export function ChatScreen() {
       return
     }
 
-    setComposerValue('')
-    try {
-      await loadMessagingData(user)
-      setChatNotice({
-        message: text.chat.liveSync,
-        tone: 'info',
-      })
-    } catch (refreshError) {
-      setChatNotice({
-        message: getErrorMessage(refreshError, text.errors.generic),
-        tone: 'error',
-      })
-    } finally {
-      setIsSending(false)
+    const insertedMessage = parseConversationMessage(insertedMessageRow)
+
+    if (insertedMessage) {
+      mergeIncomingMessage(insertedMessage, optimisticMessage.id)
     }
+
+    setIsSending(false)
   }, [
+    addOptimisticMessage,
     composerValue,
     currentProfileId,
     ensureDirectConversation,
+    getErrorMessage,
     isSending,
-    loadMessagingData,
+    markMessageDeliveryState,
+    mergeIncomingMessage,
     selectedConversation?.id,
     selectedProfile,
-    text.chat.liveSync,
-    getErrorMessage,
     text.errors.generic,
     user,
   ])
@@ -1453,42 +1735,142 @@ export function ChatScreen() {
   useEffect(() => {
     if (!user) return
 
-    const refresh = () => {
-      void loadMessagingData(user).catch((loadError: unknown) => {
-        setChatNotice({
-          message: getErrorMessage(loadError, text.errors.generic),
-          tone: 'error',
-        })
+    const refreshRelatedData = () => {
+      queueMessagingRefresh(user)
+    }
+
+    const handleIncomingMessage = (payload: { new: unknown }) => {
+      const incomingMessage = parseConversationMessage(payload.new)
+
+      if (!incomingMessage) {
+        return
+      }
+
+      if (conversationIdSet.size > 0 && !conversationIdSet.has(incomingMessage.conversation_id)) {
+        refreshRelatedData()
+        return
+      }
+
+      mergeIncomingMessage(incomingMessage)
+    }
+
+    const handleUpdatedMessage = (payload: { new: unknown }) => {
+      const updatedMessage = parseConversationMessage(payload.new)
+
+      if (!updatedMessage) {
+        return
+      }
+
+      if (updatedMessage.deleted_at) {
+        removeMessage(updatedMessage.id)
+        return
+      }
+
+      mergeIncomingMessage(updatedMessage)
+    }
+
+    const handleDeletedMessage = (payload: { old: unknown }) => {
+      const deletedMessageId = parseMessageId(payload.old)
+
+      if (!deletedMessageId) {
+        return
+      }
+
+      removeMessage(deletedMessageId)
+    }
+
+    const handleConversationChange = (payload: { new: unknown }) => {
+      const nextConversation = payload.new as Conversation | null
+
+      if (!nextConversation?.id) {
+        refreshRelatedData()
+        return
+      }
+
+      if (conversationIdSet.size > 0 && !conversationIdSet.has(nextConversation.id)) {
+        refreshRelatedData()
+        return
+      }
+
+      setConversations((currentConversations) => {
+        const nextConversations = currentConversations.filter(
+          (conversation) => conversation.id !== nextConversation.id
+        )
+
+        nextConversations.push(nextConversation)
+        return nextConversations
       })
     }
 
     const channel: RealtimeChannel = supabase
-      .channel(`private-messaging-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, refresh)
+      .channel(`private-messaging-${user.id}-${conversationIdsKey || 'empty'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, refreshRelatedData)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'nacom_pass_memberships' },
-        refresh
+        refreshRelatedData
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'nacom_pass_preferences' },
-        refresh
+        refreshRelatedData
       )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_requests' }, refresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_messages' }, refresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_requests' }, refreshRelatedData)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'conversation_messages' },
+        handleIncomingMessage
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'conversation_messages' },
+        handleUpdatedMessage
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'conversation_messages' },
+        handleDeletedMessage
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'conversations' },
+        handleConversationChange
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'conversations' },
+        handleConversationChange
+      )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'conversation_participants' },
-        refresh
+        refreshRelatedData
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          refreshRelatedData()
+        }
+
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setChatNotice({
+            message: text.errors.generic,
+            tone: 'error',
+          })
+        }
+      })
 
     return () => {
       void supabase.removeChannel(channel)
     }
-  }, [getErrorMessage, loadMessagingData, text.errors.generic, user])
+  }, [
+    conversationIdsKey,
+    conversationIdSet,
+    mergeIncomingMessage,
+    queueMessagingRefresh,
+    removeMessage,
+    text.errors.generic,
+    user,
+  ])
 
   useEffect(() => {
     if (myProfile?.language === 'tr' || myProfile?.language === 'en') {
@@ -1672,6 +2054,8 @@ export function ChatScreen() {
                     labels={{
                       you: text.chat.you,
                       sent: text.chat.sent,
+                      sending: text.chat.sending,
+                      sendFailed: text.chat.sendFailed,
                       unknownUser: text.chat.unknownUser,
                       noMessages: text.chat.noMessages,
                       selectContact: text.chat.selectContact,

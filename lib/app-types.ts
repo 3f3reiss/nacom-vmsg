@@ -60,6 +60,9 @@ export type ConversationMessage = {
   content: string
   created_at: string
   deleted_at: string | null
+  client_id?: string
+  client_created_at?: string
+  delivery_state?: 'pending' | 'failed'
 }
 
 export type ChatRequest = {

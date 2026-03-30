@@ -20,6 +20,8 @@ type MessageListProps = {
   labels: {
     you: string
     sent: string
+    sending: string
+    sendFailed: string
     unknownUser: string
     noMessages: string
     selectContact: string
@@ -158,6 +160,9 @@ export function MessageList({
             )
           }
 
+          const latestClusterMessage = entry.messages[entry.messages.length - 1] ?? null
+          const deliveryState = latestClusterMessage?.delivery_state ?? null
+
           return (
             <motion.div
               key={entry.key}
@@ -183,6 +188,17 @@ export function MessageList({
                   <span className="text-[11px] text-[color:var(--text-muted)]">
                     {formatTime(entry.timestamp, language)}
                   </span>
+                  {entry.isOwn && deliveryState ? (
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                        deliveryState === 'failed'
+                          ? 'border-[color:var(--danger-soft)] bg-[color:var(--danger-soft)] text-[color:var(--danger)]'
+                          : 'border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-muted)]'
+                      }`}
+                    >
+                      {deliveryState === 'failed' ? labels.sendFailed : labels.sending}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div
@@ -195,7 +211,11 @@ export function MessageList({
                       key={message.id}
                       className={`max-w-full border px-4 py-2.5 text-[15px] leading-7 shadow-[var(--shadow-soft)] ${
                         entry.isOwn
-                          ? 'border-transparent bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-[color:var(--accent-contrast)]'
+                          ? message.delivery_state === 'failed'
+                            ? 'border-[color:var(--danger-soft)] bg-[color:var(--danger-soft)]/50 text-[color:var(--text-primary)]'
+                            : message.delivery_state === 'pending'
+                              ? 'border-transparent bg-[linear-gradient(135deg,color-mix(in_srgb,var(--accent)_88%,white),var(--accent-strong))] text-[color:var(--accent-contrast)] opacity-80'
+                              : 'border-transparent bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-[color:var(--accent-contrast)]'
                           : 'border-[color:var(--border-soft)] bg-[color:var(--surface-elevated)] text-[color:var(--text-primary)]'
                       } ${getBubbleRadiusClass(entry.isOwn, messageIndex, entry.messages.length)}`}
                     >
