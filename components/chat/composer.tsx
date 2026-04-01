@@ -13,6 +13,8 @@ type ComposerProps = {
   errorMessage?: string
   onChange: (value: string) => void
   onSubmit: () => void
+  onFocus?: () => void
+  onBlur?: () => void
 }
 
 export function Composer({
@@ -27,6 +29,8 @@ export function Composer({
   errorMessage,
   onChange,
   onSubmit,
+  onFocus,
+  onBlur,
 }: ComposerProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -61,6 +65,8 @@ export function Composer({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={handleKeyDown}
+            onFocus={onFocus}
+            onBlur={onBlur}
             placeholder={placeholder}
             disabled={disabled}
             rows={3}

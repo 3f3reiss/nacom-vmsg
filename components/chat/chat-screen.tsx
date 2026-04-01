@@ -119,6 +119,10 @@ function getStableMessageTimestampValue(message: ConversationMessage) {
   return Number.isNaN(stableTimestamp) ? 0 : stableTimestamp
 }
 
+function isThreadNearBottom(container: HTMLDivElement, threshold = 80) {
+  return container.scrollHeight - container.scrollTop - container.clientHeight <= threshold
+}
+
 function sortConversationMessages(items: ConversationMessage[]) {
   return [...items].sort((left, right) => {
     const timeDifference =
@@ -159,7 +163,9 @@ export function ChatScreen() {
   const router = useRouter()
   const { language, setLanguage, theme, setTheme } = useAppPreferences()
   const text = getTranslation(language)
-  const messagesEndRef = useRef<HTMLDivElement | null>(null)
+  const threadScrollRef = useRef<HTMLDivElement | null>(null)
+  const previousConversationIdRef = useRef<string | null>(null)
+  const previousMessageCountRef = useRef(0)
 
   const [user, setUser] = useState<User | null>(null)
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -195,6 +201,7 @@ export function ChatScreen() {
   const [settingsNotice, setSettingsNotice] = useState<NoticeState | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [mobileView, setMobileView] = useState<MobileView>('inbox')
+  const [isComposerFocused, setIsComposerFocused] = useState(false)
 
   const deferredSearchValue = useDeferredValue(searchValue)
 
@@ -505,6 +512,19 @@ export function ChatScreen() {
 
   const lastMessage = selectedMessages[selectedMessages.length - 1] ?? null
   const isMobileThreadView = mobileView === 'thread' && Boolean(selectedProfile)
+
+  const scrollThreadToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
+    const container = threadScrollRef.current
+
+    if (!container) {
+      return
+    }
+
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior,
+    })
+  }, [])
 
   const updateConversationLastMessage = useCallback((conversationId: string, createdAt: string) => {
     setConversations((currentConversations) =>
@@ -1925,14 +1945,62 @@ export function ChatScreen() {
   }, [pendingConversationProfileId, selectedConversation, selectedProfile?.id])
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [selectedMessages, selectedProfile?.id])
+    const container = threadScrollRef.current
+    const conversationId = selectedConversation?.id ?? null
+    const messageCount = selectedMessages.length
+    const conversationChanged = previousConversationIdRef.current !== conversationId
+    const messageCountIncreased = messageCount > previousMessageCountRef.current
+    const latestMessage = selectedMessages[messageCount - 1] ?? null
+    const latestMessageIsOwn = latestMessage?.sender_id === currentProfileId
+    const shouldAutoScroll =
+      conversationChanged ||
+      (messageCountIncreased &&
+        Boolean(container) &&
+        (latestMessageIsOwn || (!isComposerFocused && isThreadNearBottom(container))))
+
+    if (shouldAutoScroll) {
+      scrollThreadToBottom(conversationChanged ? 'auto' : 'smooth')
+    }
+
+    previousConversationIdRef.current = conversationId
+    previousMessageCountRef.current = messageCount
+  }, [
+    currentProfileId,
+    isComposerFocused,
+    scrollThreadToBottom,
+    selectedConversation?.id,
+    selectedMessages,
+  ])
+
+  useEffect(() => {
+    if (!isComposerFocused || !window.matchMedia('(max-width: 767px)').matches) {
+      return
+    }
+
+    const viewport = window.visualViewport
+
+    if (!viewport) {
+      return
+    }
+
+    const handleViewportResize = () => {
+      window.requestAnimationFrame(() => {
+        scrollThreadToBottom('auto')
+      })
+    }
+
+    viewport.addEventListener('resize', handleViewportResize)
+
+    return () => {
+      viewport.removeEventListener('resize', handleViewportResize)
+    }
+  }, [isComposerFocused, scrollThreadToBottom])
 
   return (
-    <main className="min-h-[100dvh] px-1.5 py-1.5 sm:px-2 sm:py-2 lg:px-2.5 lg:py-2.5 xl:px-3 xl:py-3">
+    <main className="h-[100dvh] min-h-[100dvh] overflow-hidden px-1.5 py-1.5 sm:px-2 sm:py-2 lg:px-2.5 lg:py-2.5 xl:px-3 xl:py-3">
       <ToastStack items={toasts} />
       <div className="mx-auto w-full max-w-[2040px]">
-        <div className="grid min-h-[calc(100dvh-0.75rem)] gap-2 sm:min-h-[calc(100dvh-1rem)] sm:gap-2.5 lg:min-h-[calc(100dvh-1.25rem)] xl:grid-cols-[430px_minmax(0,1fr)] 2xl:grid-cols-[460px_minmax(0,1fr)]">
+        <div className="grid h-[calc(100dvh-0.75rem)] min-h-[calc(100dvh-0.75rem)] gap-2 sm:h-[calc(100dvh-1rem)] sm:min-h-[calc(100dvh-1rem)] sm:gap-2.5 lg:h-[calc(100dvh-1.25rem)] lg:min-h-[calc(100dvh-1.25rem)] xl:grid-cols-[430px_minmax(0,1fr)] 2xl:grid-cols-[460px_minmax(0,1fr)]">
           <div className={`min-h-0 ${isMobileThreadView ? 'hidden xl:block' : 'block'}`}>
             <ChatSidebar
               language={language}
@@ -2045,7 +2113,7 @@ export function ChatScreen() {
               <div
                 className={`thread-surface relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[26px] ${myAppThemeClass} ${myAppGlowClass}`.trim()}
               >
-                <div className="soft-scrollbar relative min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5 sm:py-6">
+                <div ref={threadScrollRef} className="soft-scrollbar overscroll-contain relative min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5 sm:py-6">
                   <MessageList
                     language={language}
                     messages={selectedMessages}
@@ -2072,7 +2140,6 @@ export function ChatScreen() {
                     hasConversation={Boolean(selectedConversation)}
                     membershipsByUserId={membershipsByUserId}
                   />
-                  <div ref={messagesEndRef} />
                 </div>
               </div>
 
@@ -2104,6 +2171,16 @@ export function ChatScreen() {
                 errorMessage={chatNotice?.tone === 'error' ? chatNotice.message : ''}
                 onChange={setComposerValue}
                 onSubmit={() => void handleSendMessage()}
+                onFocus={() => {
+                  setIsComposerFocused(true)
+
+                  if (window.matchMedia('(max-width: 767px)').matches) {
+                    window.requestAnimationFrame(() => {
+                      scrollThreadToBottom('auto')
+                    })
+                  }
+                }}
+                onBlur={() => setIsComposerFocused(false)}
               />
             </div>
           </section>
