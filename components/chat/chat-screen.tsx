@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  type UIEvent,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -119,7 +120,7 @@ function getStableMessageTimestampValue(message: ConversationMessage) {
   return Number.isNaN(stableTimestamp) ? 0 : stableTimestamp
 }
 
-function isThreadNearBottom(container: HTMLDivElement, threshold = 80) {
+function isThreadNearBottom(container: HTMLDivElement, threshold = 120) {
   return container.scrollHeight - container.scrollTop - container.clientHeight <= threshold
 }
 
@@ -166,6 +167,9 @@ export function ChatScreen() {
   const threadScrollRef = useRef<HTMLDivElement | null>(null)
   const previousConversationIdRef = useRef<string | null>(null)
   const previousMessageCountRef = useRef(0)
+  const isComposerFocusedRef = useRef(false)
+  const isThreadNearBottomRef = useRef(true)
+  const pendingOwnMessageScrollRef = useRef(false)
 
   const [user, setUser] = useState<User | null>(null)
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -187,6 +191,7 @@ export function ChatScreen() {
   const [composerValue, setComposerValue] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSending, setIsSending] = useState(false)
+  const [isDeletingConversation, setIsDeletingConversation] = useState(false)
   const [pendingConversationProfileId, setPendingConversationProfileId] = useState<string | null>(
     null
   )
@@ -201,7 +206,19 @@ export function ChatScreen() {
   const [settingsNotice, setSettingsNotice] = useState<NoticeState | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [mobileView, setMobileView] = useState<MobileView>('inbox')
-  const [isComposerFocused, setIsComposerFocused] = useState(false)
+
+  const conversationActionsLabel =
+    language === 'tr' ? 'Sohbet işlemleri' : 'Conversation actions'
+  const deleteConversationLabel = 'Sohbeti sil'
+  const deletingConversationLabel = language === 'tr' ? 'Siliniyor...' : 'Deleting...'
+  const deleteConversationConfirmMessage =
+    language === 'tr'
+      ? 'Bu sohbeti silmek istediğinizden emin misiniz? Sohbet yalnızca sizin listenizden kaldırılır.'
+      : 'Are you sure you want to delete this chat? It will only be removed from your list.'
+  const deleteConversationSuccessMessage =
+    language === 'tr'
+      ? 'Sohbet listenizden kaldırıldı.'
+      : 'The chat was removed from your list.'
 
   const deferredSearchValue = useDeferredValue(searchValue)
 
@@ -513,17 +530,41 @@ export function ChatScreen() {
   const lastMessage = selectedMessages[selectedMessages.length - 1] ?? null
   const isMobileThreadView = mobileView === 'thread' && Boolean(selectedProfile)
 
-  const scrollThreadToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
-    const container = threadScrollRef.current
+  const scrollThreadToBottom = useCallback(
+    (behavior: ScrollBehavior = 'auto', force = false) => {
+      const container = threadScrollRef.current
 
-    if (!container) {
-      return
+      if (!container || (isComposerFocusedRef.current && !force)) {
+        return
+      }
+
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior,
+      })
+      isThreadNearBottomRef.current = true
+    },
+    []
+  )
+
+  const setThreadScrollContainer = useCallback((node: HTMLDivElement | null) => {
+    threadScrollRef.current = node
+
+    if (node) {
+      isThreadNearBottomRef.current = isThreadNearBottom(node)
     }
+  }, [])
 
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior,
-    })
+  const handleThreadScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
+    isThreadNearBottomRef.current = isThreadNearBottom(event.currentTarget)
+  }, [])
+
+  const handleComposerFocus = useCallback(() => {
+    isComposerFocusedRef.current = true
+  }, [])
+
+  const handleComposerBlur = useCallback(() => {
+    isComposerFocusedRef.current = false
   }, [])
 
   const updateConversationLastMessage = useCallback((conversationId: string, createdAt: string) => {
@@ -1239,6 +1280,19 @@ export function ChatScreen() {
       }
 
       try {
+        const { error: restoreParticipantError } = await supabase
+          .from('conversation_participants')
+          .update({
+            archived_at: null,
+            left_at: null,
+          })
+          .eq('conversation_id', nextConversationId)
+          .eq('user_id', currentProfileId)
+
+        if (restoreParticipantError) {
+          throw restoreParticipantError
+        }
+
         await loadMessagingData(user)
         setChatNotice({
           message: text.chat.conversationReady,
@@ -1267,6 +1321,102 @@ export function ChatScreen() {
       user,
     ]
   )
+
+  const handleDeleteConversation = useCallback(async () => {
+    if (
+      !user ||
+      !currentProfileId ||
+      !selectedConversation?.id ||
+      !selectedProfile?.id ||
+      isDeletingConversation
+    ) {
+      return
+    }
+
+    const confirmed = window.confirm(deleteConversationConfirmMessage)
+
+    if (!confirmed) {
+      return
+    }
+
+    const conversationId = selectedConversation.id
+    const profileId = selectedProfile.id
+    const archivedAt = new Date().toISOString()
+
+    setIsDeletingConversation(true)
+    setChatNotice(null)
+    setConversations((currentConversations) =>
+      currentConversations.filter((conversation) => conversation.id !== conversationId)
+    )
+    setParticipants((currentParticipants) =>
+      currentParticipants.map((participant) =>
+        participant.conversation_id === conversationId && participant.user_id === currentProfileId
+          ? {
+              ...participant,
+              archived_at: archivedAt,
+            }
+          : participant
+      )
+    )
+    setMessages((currentMessages) =>
+      currentMessages.filter((message) => message.conversation_id !== conversationId)
+    )
+    setPrivateSearchResult((currentResult) =>
+      currentResult?.conversation?.id === conversationId
+        ? {
+            ...currentResult,
+            conversation: null,
+          }
+        : currentResult
+    )
+    setPrivateSearchMessage((currentMessage) =>
+      currentMessage && resolvedPrivateSearchResult?.conversation?.id === conversationId ? '' : currentMessage
+    )
+    setSelectedProfileId((currentSelectedProfileId) =>
+      currentSelectedProfileId === profileId ? null : currentSelectedProfileId
+    )
+    setComposerValue('')
+    setMobileView('inbox')
+    previousConversationIdRef.current = null
+    previousMessageCountRef.current = 0
+
+    try {
+      const { error } = await supabase
+        .from('conversation_participants')
+        .update({ archived_at: archivedAt })
+        .eq('conversation_id', conversationId)
+        .eq('user_id', currentProfileId)
+        .is('left_at', null)
+
+      if (error) {
+        throw error
+      }
+
+      showToast(deleteConversationSuccessMessage, 'success')
+    } catch (deleteError) {
+      try {
+        await loadMessagingData(user)
+      } catch {
+        // Keep the original delete error visible even if the recovery refresh also fails.
+      }
+      showToast(getErrorMessage(deleteError, text.errors.generic), 'error')
+    } finally {
+      setIsDeletingConversation(false)
+    }
+  }, [
+    currentProfileId,
+    deleteConversationConfirmMessage,
+    deleteConversationSuccessMessage,
+    getErrorMessage,
+    isDeletingConversation,
+    loadMessagingData,
+    resolvedPrivateSearchResult?.conversation?.id,
+    selectedConversation?.id,
+    selectedProfile?.id,
+    showToast,
+    text.errors.generic,
+    user,
+  ])
 
   const handleSendMessage = useCallback(async () => {
     const trimmedText = composerValue.trim()
@@ -1306,6 +1456,7 @@ export function ChatScreen() {
       delivery_state: 'pending',
     }
 
+    pendingOwnMessageScrollRef.current = true
     setComposerValue('')
     addOptimisticMessage(optimisticMessage)
 
@@ -1950,51 +2101,30 @@ export function ChatScreen() {
     const messageCount = selectedMessages.length
     const conversationChanged = previousConversationIdRef.current !== conversationId
     const messageCountIncreased = messageCount > previousMessageCountRef.current
-    const latestMessage = selectedMessages[messageCount - 1] ?? null
-    const latestMessageIsOwn = latestMessage?.sender_id === currentProfileId
+    const shouldForceScroll =
+      conversationChanged || (messageCountIncreased && pendingOwnMessageScrollRef.current)
     const shouldAutoScroll =
-      conversationChanged ||
-      (messageCountIncreased &&
-        Boolean(container) &&
-        (latestMessageIsOwn || (!isComposerFocused && isThreadNearBottom(container))))
+      messageCountIncreased &&
+      Boolean(container) &&
+      !conversationChanged &&
+      !pendingOwnMessageScrollRef.current &&
+      !isComposerFocusedRef.current &&
+      isThreadNearBottomRef.current
 
-    if (shouldAutoScroll) {
-      scrollThreadToBottom(conversationChanged ? 'auto' : 'smooth')
+    if (shouldForceScroll) {
+      scrollThreadToBottom(conversationChanged ? 'auto' : 'smooth', true)
+    } else if (shouldAutoScroll) {
+      scrollThreadToBottom('smooth')
     }
 
     previousConversationIdRef.current = conversationId
     previousMessageCountRef.current = messageCount
+    pendingOwnMessageScrollRef.current = false
   }, [
-    currentProfileId,
-    isComposerFocused,
     scrollThreadToBottom,
     selectedConversation?.id,
     selectedMessages,
   ])
-
-  useEffect(() => {
-    if (!isComposerFocused || !window.matchMedia('(max-width: 767px)').matches) {
-      return
-    }
-
-    const viewport = window.visualViewport
-
-    if (!viewport) {
-      return
-    }
-
-    const handleViewportResize = () => {
-      window.requestAnimationFrame(() => {
-        scrollThreadToBottom('auto')
-      })
-    }
-
-    viewport.addEventListener('resize', handleViewportResize)
-
-    return () => {
-      viewport.removeEventListener('resize', handleViewportResize)
-    }
-  }, [isComposerFocused, scrollThreadToBottom])
 
   return (
     <main className="h-[100dvh] min-h-[100dvh] overflow-hidden px-1.5 py-1.5 sm:px-2 sm:py-2 lg:px-2.5 lg:py-2.5 xl:px-3 xl:py-3">
@@ -2093,6 +2223,9 @@ export function ChatScreen() {
                 startConversation: text.chat.startConversation,
                 conversationReady: text.chat.conversationReady,
                 conversationNotCreated: text.chat.conversationNotCreated,
+                conversationActions: conversationActionsLabel,
+                deleteConversation: deleteConversationLabel,
+                deletingConversation: deletingConversationLabel,
                 lastActivity: text.chat.lastActivity,
                 noBio: text.chat.noBio,
                 backToInbox: text.chat.backToInbox,
@@ -2100,6 +2233,8 @@ export function ChatScreen() {
               lastMessageAt={lastMessage?.created_at ?? null}
               allowConversationStart={false}
               onStartConversation={() => {}}
+              onDeleteConversation={() => void handleDeleteConversation()}
+              isDeletingConversation={isDeletingConversation}
               isCreatingConversation={pendingConversationProfileId === selectedProfile?.id}
               showMobileBackButton={isMobileThreadView}
               onMobileBack={() => setMobileView('inbox')}
@@ -2113,7 +2248,11 @@ export function ChatScreen() {
               <div
                 className={`thread-surface relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[26px] ${myAppThemeClass} ${myAppGlowClass}`.trim()}
               >
-                <div ref={threadScrollRef} className="soft-scrollbar overscroll-contain relative min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5 sm:py-6">
+                <div
+                  ref={setThreadScrollContainer}
+                  onScroll={handleThreadScroll}
+                  className="soft-scrollbar overscroll-contain relative min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5 sm:py-6"
+                >
                   <MessageList
                     language={language}
                     messages={selectedMessages}
@@ -2171,16 +2310,8 @@ export function ChatScreen() {
                 errorMessage={chatNotice?.tone === 'error' ? chatNotice.message : ''}
                 onChange={setComposerValue}
                 onSubmit={() => void handleSendMessage()}
-                onFocus={() => {
-                  setIsComposerFocused(true)
-
-                  if (window.matchMedia('(max-width: 767px)').matches) {
-                    window.requestAnimationFrame(() => {
-                      scrollThreadToBottom('auto')
-                    })
-                  }
-                }}
-                onBlur={() => setIsComposerFocused(false)}
+                onFocus={handleComposerFocus}
+                onBlur={handleComposerBlur}
               />
             </div>
           </section>
