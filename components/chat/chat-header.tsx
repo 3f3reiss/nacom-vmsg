@@ -114,7 +114,7 @@ export function ChatHeader({
 
   return (
     <header
-      className={`chat-header-shell border-b border-[color:var(--border-soft)] px-4 py-4 sm:px-5 sm:py-5 ${appThemeClass} ${appGlowClass} ${surfaceClass}`.trim()}
+      className={`chat-header-shell shrink-0 border-b border-[color:var(--border-soft)] px-4 py-4 sm:px-5 sm:py-5 ${appThemeClass} ${appGlowClass} ${surfaceClass}`.trim()}
     >
       {showMobileBackButton ? (
         <div className="mb-4 xl:hidden">

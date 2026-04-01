@@ -2206,7 +2206,7 @@ export function ChatScreen() {
           </div>
 
           <section
-            className={`app-main-shell relative min-h-0 flex-col ${isMobileThreadView ? 'flex' : 'hidden'} xl:flex ${myAppThemeClass} ${myAppGlowClass}`.trim()}
+            className={`app-main-shell relative h-full min-h-0 flex-col overflow-hidden ${isMobileThreadView ? 'flex' : 'hidden'} xl:flex ${myAppThemeClass} ${myAppGlowClass}`.trim()}
           >
             <ChatHeader
               profile={selectedProfile}
@@ -2240,9 +2240,11 @@ export function ChatScreen() {
               onMobileBack={() => setMobileView('inbox')}
             />
 
-            <div className="relative flex min-h-0 flex-1 flex-col gap-2 p-2 sm:gap-3 sm:p-3.5 lg:p-4">
+            <div className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-2 sm:gap-3 sm:p-3.5 lg:p-4">
               {chatNotice ? (
-                <NoticeBanner message={chatNotice.message} tone={chatNotice.tone} />
+                <div className="shrink-0">
+                  <NoticeBanner message={chatNotice.message} tone={chatNotice.tone} />
+                </div>
               ) : null}
 
               <div
@@ -2282,37 +2284,39 @@ export function ChatScreen() {
                 </div>
               </div>
 
-              <Composer
-                value={composerValue}
-                placeholder={
-                  !selectedProfile
-                    ? text.chat.selectContact
-                    : selectedConversation
-                      ? text.chat.composerPlaceholder
-                      : text.chat.requestRequiredComposer
-                }
-                hint={
-                  selectedConversation
-                    ? text.chat.messageInputHint
-                    : selectedRequest?.target_id === currentProfileId
-                      ? text.chat.requestIncomingHint
-                      : text.chat.requestRequiredComposer
-                }
-                disabled={
-                  !selectedProfile ||
-                  !selectedConversation ||
-                  (pendingConversationProfileId === selectedProfile?.id && !selectedConversation)
-                }
-                sending={isSending}
-                sendLabel={text.chat.send}
-                sendingLabel={text.chat.sending}
-                recipientName={selectedProfile ? getProfileName(selectedProfile) : null}
-                errorMessage={chatNotice?.tone === 'error' ? chatNotice.message : ''}
-                onChange={setComposerValue}
-                onSubmit={() => void handleSendMessage()}
-                onFocus={handleComposerFocus}
-                onBlur={handleComposerBlur}
-              />
+              <div className="shrink-0">
+                <Composer
+                  value={composerValue}
+                  placeholder={
+                    !selectedProfile
+                      ? text.chat.selectContact
+                      : selectedConversation
+                        ? text.chat.composerPlaceholder
+                        : text.chat.requestRequiredComposer
+                  }
+                  hint={
+                    selectedConversation
+                      ? text.chat.messageInputHint
+                      : selectedRequest?.target_id === currentProfileId
+                        ? text.chat.requestIncomingHint
+                        : text.chat.requestRequiredComposer
+                  }
+                  disabled={
+                    !selectedProfile ||
+                    !selectedConversation ||
+                    (pendingConversationProfileId === selectedProfile?.id && !selectedConversation)
+                  }
+                  sending={isSending}
+                  sendLabel={text.chat.send}
+                  sendingLabel={text.chat.sending}
+                  recipientName={selectedProfile ? getProfileName(selectedProfile) : null}
+                  errorMessage={chatNotice?.tone === 'error' ? chatNotice.message : ''}
+                  onChange={setComposerValue}
+                  onSubmit={() => void handleSendMessage()}
+                  onFocus={handleComposerFocus}
+                  onBlur={handleComposerBlur}
+                />
+              </div>
             </div>
           </section>
         </div>

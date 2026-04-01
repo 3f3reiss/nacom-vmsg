@@ -40,7 +40,7 @@ export function Composer({
   }
 
   return (
-    <div className="composer-shell rounded-[24px] p-4">
+    <div className="composer-shell shrink-0 rounded-[24px] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--text-muted)]">
