@@ -125,6 +125,34 @@ function SettingsPanelContent({
   const activeMembership = getActiveNacomPassMembership(passMembership)
   const activeRank = getNacomPassTierRank(activeMembership?.tier)
   const membershipLabel = activeMembership ? getNacomPassTierLabel(activeMembership.tier, language) : passLabels.inactiveStatus
+  const membershipStatusLabel = activeMembership ? passLabels.currentStatus : passLabels.inactiveStatus
+  const membershipStatusDescription =
+    language === 'tr'
+      ? activeMembership
+        ? 'Üyeliğin aktif ve premium görünüm tercihlerin kullanıma hazır.'
+        : 'Şu anda aktif bir Nacom Pass üyeliğin bulunmuyor.'
+      : activeMembership
+        ? 'Your membership is active and your premium appearance options are ready.'
+        : 'You do not have an active Nacom Pass membership right now.'
+  const membershipTierTitle = language === 'tr' ? 'Üyelik kademesi' : 'Membership tier'
+  const membershipTierDescription =
+    language === 'tr'
+      ? activeMembership
+        ? 'Mevcut planın bu hesabın premium yüzeylerini belirliyor.'
+        : 'Pass etkinleştiğinde plan seviyen burada görünür.'
+      : activeMembership
+        ? 'Your current plan defines the premium surfaces for this account.'
+        : 'Your tier will appear here once Nacom Pass is active.'
+  const membershipManageTitle = language === 'tr' ? 'Üyelik yönetimi' : 'Membership management'
+  const membershipManageDescription =
+    language === 'tr'
+      ? 'Plan detaylarını görüntüle, avantajlarını incele ve üyelik işlemleri için hazır alanları kullan.'
+      : 'Review your plan details, benefits, and the membership actions prepared for this area.'
+  const cancelMembershipLabel = language === 'tr' ? 'Üyeliği iptal et' : 'Cancel membership'
+  const cancelMembershipHint =
+    language === 'tr'
+      ? 'Bu alan şimdilik hazır durumda. İptal akışı daha sonra bağlanabilir.'
+      : 'This area is prepared for later. Cancellation flow can be connected in a future step.'
   const surfaceClass = `${getNacomPassSurfaceClass(passMembership, passPreferences)} ${getNacomPassGlowClass(passMembership, passPreferences)}`.trim()
   const fontClass = getNacomPassFontClass(passMembership, passPreferences)
   const hasProfileChanges = displayName !== (profile?.display_name ?? '') || username !== (profile?.username ?? '') || bio !== (profile?.bio ?? '') || nextLanguage !== language || nextTheme !== theme
@@ -225,6 +253,25 @@ function SettingsPanelContent({
               <InfoCard title={passLabels.currentStatus} description={membershipLabel}>
                 <button type="button" onClick={onOpenNacomPass} className="secondary-button min-h-11 rounded-[16px] px-4 text-sm">{passLabels.openModal}</button>
               </InfoCard>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <InputCard label={passLabels.currentStatus}>
+                  <p className="text-base font-semibold text-[color:var(--text-primary)]">{membershipStatusLabel}</p>
+                  <p className="mt-2 text-sm leading-6 text-[color:var(--text-secondary)]">{membershipStatusDescription}</p>
+                </InputCard>
+                <InputCard label={membershipTierTitle}>
+                  <p className="text-base font-semibold text-[color:var(--text-primary)]">{activeMembership ? membershipLabel : labels.notSet}</p>
+                  <p className="mt-2 text-sm leading-6 text-[color:var(--text-secondary)]">{membershipTierDescription}</p>
+                </InputCard>
+              </div>
+              <InfoCard title={membershipManageTitle} description={membershipManageDescription}>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={onOpenNacomPass} className="secondary-button min-h-11 rounded-[16px] px-4 text-sm">{passLabels.manage}</button>
+                  <button type="button" disabled className="secondary-button min-h-11 rounded-[16px] px-4 text-sm">{cancelMembershipLabel}</button>
+                </div>
+              </InfoCard>
+              <p className="rounded-[18px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-4 py-3 text-xs leading-6 text-[color:var(--text-muted)]">
+                {cancelMembershipHint}
+              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <InputCard label={passLabels.fontStyle} hint={activeRank < 2 ? passLabels.premiumLocked : membershipLabel}>
                   <select value={fontStyle} onChange={(event) => setFontStyle(event.target.value as NacomPassFontStyle)} disabled={activeRank < 2} className="input-field">

@@ -18,9 +18,12 @@ type MessageListProps = {
   currentUserId: string | null
   profiles: Map<string, Profile>
   membershipsByUserId: Record<string, NacomPassMembership | null>
+  messageStatuses: Record<string, 'sending' | 'failed' | 'sent' | 'delivered' | 'seen'>
   labels: {
     you: string
     sent: string
+    delivered: string
+    seen: string
     sending: string
     sendFailed: string
     unknownUser: string
@@ -29,6 +32,11 @@ type MessageListProps = {
     noConversationReady: string
     loading: string
     today: string
+  }
+  emptyState: {
+    title: string
+    description: string
+    hint: string
   }
   isLoading: boolean
   isOpeningConversation: boolean
@@ -60,13 +68,15 @@ export function MessageList({
   currentUserId,
   profiles,
   membershipsByUserId,
+  messageStatuses,
   labels,
+  emptyState,
   isLoading,
   isOpeningConversation,
   hasSelectedProfile,
   hasConversation,
 }: MessageListProps) {
-  function renderState(label: string) {
+  function renderState(label: string, variant: 'default' | 'welcome' = 'default') {
     return (
       <div className="flex h-full items-center justify-center px-4 py-8">
         <div className="thread-empty-state max-w-md rounded-[28px] px-6 py-7 text-center">
@@ -77,9 +87,26 @@ export function MessageList({
               compact
             />
           </div>
-          <p className="thread-empty-copy mt-5 text-sm leading-7 text-[color:var(--text-secondary)]">
-            {label}
-          </p>
+          {variant === 'welcome' ? (
+            <>
+              <p className="thread-empty-overline mt-5 text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">
+                NACOM
+              </p>
+              <h2 className="thread-empty-title mt-3 text-[1.8rem] font-semibold tracking-[-0.05em] text-[color:var(--text-primary)] sm:text-[2.15rem]">
+                {emptyState.title}
+              </h2>
+              <p className="thread-empty-copy mt-4 text-sm leading-7 text-[color:var(--text-secondary)]">
+                {emptyState.description}
+              </p>
+              <p className="thread-empty-hint mt-4 text-xs leading-6 text-[color:var(--text-muted)]">
+                {emptyState.hint}
+              </p>
+            </>
+          ) : (
+            <p className="thread-empty-copy mt-5 text-sm leading-7 text-[color:var(--text-secondary)]">
+              {label}
+            </p>
+          )}
         </div>
       </div>
     )
@@ -90,7 +117,7 @@ export function MessageList({
   }
 
   if (!hasSelectedProfile) {
-    return renderState(labels.selectContact)
+    return renderState(labels.selectContact, 'welcome')
   }
 
   if (isOpeningConversation) {
@@ -171,7 +198,9 @@ export function MessageList({
           }
 
           const latestClusterMessage = entry.messages[entry.messages.length - 1] ?? null
-          const deliveryState = latestClusterMessage?.delivery_state ?? null
+          const latestMessageStatus = latestClusterMessage
+            ? messageStatuses[latestClusterMessage.id] ?? null
+            : null
 
           return (
             <motion.div
@@ -198,15 +227,24 @@ export function MessageList({
                   <span className="message-cluster-time text-[11px] text-[color:var(--text-muted)]">
                     {formatTime(entry.timestamp, language)}
                   </span>
-                  {entry.isOwn && deliveryState ? (
+                  {entry.isOwn && latestMessageStatus ? (
                     <span
-                      className={`message-delivery-chip rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
-                        deliveryState === 'failed'
+                      className={`message-delivery-chip rounded-full border px-2.5 py-1 ${
+                        latestMessageStatus === 'failed'
                           ? 'message-delivery-chip-failed border-[color:var(--danger-soft)] bg-[color:var(--danger-soft)] text-[color:var(--danger)]'
-                          : 'message-delivery-chip-pending border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-muted)]'
+                          : latestMessageStatus === 'seen'
+                            ? 'message-delivery-chip-seen border-[color:var(--border-strong)] bg-[color:var(--accent-soft)] text-[color:var(--text-primary)]'
+                            : latestMessageStatus === 'delivered'
+                              ? 'message-delivery-chip-delivered border-[color:var(--border-strong)] bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)]'
+                              : 'message-delivery-chip-pending border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-muted)]'
                       }`}
                     >
-                      {deliveryState === 'failed' ? labels.sendFailed : labels.sending}
+                      <span className="message-delivery-chip-icon" aria-hidden="true">
+                        {getMessageStatusIcon(latestMessageStatus)}
+                      </span>
+                      <span className="message-delivery-chip-label">
+                        {getMessageStatusLabel(latestMessageStatus, labels)}
+                      </span>
                     </span>
                   ) : null}
                 </div>
@@ -242,6 +280,66 @@ export function MessageList({
       </AnimatePresence>
     </div>
   )
+}
+
+function getMessageStatusLabel(
+  status: 'sending' | 'failed' | 'sent' | 'delivered' | 'seen',
+  labels: MessageListProps['labels']
+) {
+  switch (status) {
+    case 'sending':
+      return labels.sending
+    case 'failed':
+      return labels.sendFailed
+    case 'sent':
+      return labels.sent
+    case 'seen':
+      return labels.seen
+    case 'delivered':
+    default:
+      return labels.delivered
+  }
+}
+
+function getMessageStatusIcon(status: 'sending' | 'failed' | 'sent' | 'delivered' | 'seen') {
+  switch (status) {
+    case 'sending':
+      return (
+        <svg viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth="1.7">
+          <circle cx="6" cy="6" r="4.25" className="opacity-35" />
+          <path d="M6 3.5v2.8l1.9 1.1" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+    case 'failed':
+      return (
+        <svg viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth="1.8">
+          <circle cx="6" cy="6" r="4.25" className="opacity-35" />
+          <path d="M6 3.35v3.1" strokeLinecap="round" />
+          <circle cx="6" cy="8.55" r="0.45" className="fill-current stroke-none" />
+        </svg>
+      )
+    case 'seen':
+      return (
+        <svg viewBox="0 0 14 12" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.8">
+          <path d="M1.3 6.2l2.1 2.2L6.9 4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M5.6 6.2l2.1 2.2L12.2 3.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+    case 'delivered':
+      return (
+        <svg viewBox="0 0 14 12" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.8">
+          <path d="M1.3 6.2l2.1 2.2L6.9 4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M5.6 6.2l2.1 2.2L12.2 3.2" strokeLinecap="round" strokeLinejoin="round" className="opacity-65" />
+        </svg>
+      )
+    case 'sent':
+    default:
+      return (
+        <svg viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth="1.8">
+          <path d="M2.1 6.1L4.5 8.5 9.9 3.1" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+  }
 }
 
 function getBubbleRadiusClass(isOwn: boolean, index: number, total: number) {

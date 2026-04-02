@@ -115,6 +115,15 @@ function getMessageTimestampValue(message: ConversationMessage) {
   return Number.isNaN(timestamp) ? 0 : timestamp
 }
 
+function getTimestampValue(timestamp: string | null | undefined) {
+  if (!timestamp) {
+    return 0
+  }
+
+  const value = new Date(timestamp).getTime()
+  return Number.isNaN(value) ? 0 : value
+}
+
 function getStableMessageTimestampValue(message: ConversationMessage) {
   const stableTimestamp = new Date(message.client_created_at ?? message.created_at).getTime()
   return Number.isNaN(stableTimestamp) ? 0 : stableTimestamp
@@ -170,6 +179,7 @@ export function ChatScreen() {
   const isComposerFocusedRef = useRef(false)
   const isThreadNearBottomRef = useRef(true)
   const pendingOwnMessageScrollRef = useRef(false)
+  const pendingReadReceiptRef = useRef<Record<string, string>>({})
 
   const [user, setUser] = useState<User | null>(null)
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -227,6 +237,26 @@ export function ChatScreen() {
     [profiles, user?.id]
   )
   const currentProfileId = myProfile?.id ?? null
+  const welcomeName = useMemo(() => {
+    const fallbackName = text.common.appName
+    const resolvedName = myProfile ? getProfileName(myProfile).trim() : fallbackName
+    const [firstName] = resolvedName.split(/\s+/)
+    return firstName || resolvedName || fallbackName
+  }, [myProfile, text.common.appName])
+  const emptyChatState = useMemo(
+    () => ({
+      title: language === 'tr' ? `${welcomeName}, hoş geldin` : `Welcome back, ${welcomeName}`,
+      description:
+        language === 'tr'
+          ? 'Sohbetlerini soldaki listeden seçebilir veya özel arama ile yeni bir bağlantı başlatabilirsin.'
+          : 'Pick a chat from the sidebar or use private search to start a new connection.',
+      hint:
+        language === 'tr'
+          ? 'Bir sohbet seç veya yeni bir konuşma başlat.'
+          : 'Select a chat or start a new conversation.',
+    }),
+    [language, welcomeName]
+  )
 
   const otherProfiles = useMemo(
     () => profiles.filter((profile) => profile.id !== currentProfileId),
@@ -526,6 +556,67 @@ export function ChatScreen() {
     if (!selectedConversation?.id) return []
     return messagesByConversation.get(selectedConversation.id) ?? []
   }, [messagesByConversation, selectedConversation?.id])
+  const selectedConversationParticipants = useMemo(() => {
+    if (!selectedConversation?.id) return []
+
+    return participants.filter(
+      (participant) =>
+        participant.conversation_id === selectedConversation.id && participant.left_at === null
+    )
+  }, [participants, selectedConversation?.id])
+  const mySelectedConversationParticipant = useMemo(
+    () =>
+      selectedConversationParticipants.find((participant) => participant.user_id === currentProfileId) ??
+      null,
+    [currentProfileId, selectedConversationParticipants]
+  )
+  const selectedOtherConversationParticipant = useMemo(
+    () =>
+      selectedConversationParticipants.find((participant) => participant.user_id !== currentProfileId) ??
+      null,
+    [currentProfileId, selectedConversationParticipants]
+  )
+  const selectedOutgoingMessageStatuses = useMemo(() => {
+    const derivedStatuses: Record<
+      string,
+      'sending' | 'failed' | 'sent' | 'delivered' | 'seen'
+    > = {}
+    const isDirectConversation = selectedConversation?.kind === 'direct'
+    const otherParticipantReadAtValue = getTimestampValue(
+      selectedOtherConversationParticipant?.last_read_at
+    )
+
+    for (const message of selectedMessages) {
+      if (message.sender_id !== currentProfileId) {
+        continue
+      }
+
+      if (message.delivery_state === 'pending') {
+        derivedStatuses[message.id] = 'sending'
+        continue
+      }
+
+      if (message.delivery_state === 'failed') {
+        derivedStatuses[message.id] = 'failed'
+        continue
+      }
+
+      if (!isDirectConversation || !selectedOtherConversationParticipant) {
+        derivedStatuses[message.id] = 'sent'
+        continue
+      }
+
+      derivedStatuses[message.id] =
+        otherParticipantReadAtValue >= getMessageTimestampValue(message) ? 'seen' : 'delivered'
+    }
+
+    return derivedStatuses
+  }, [
+    currentProfileId,
+    selectedConversation?.kind,
+    selectedMessages,
+    selectedOtherConversationParticipant,
+  ])
 
   const lastMessage = selectedMessages[selectedMessages.length - 1] ?? null
   const isMobileThreadView = mobileView === 'thread' && Boolean(selectedProfile)
@@ -2096,6 +2187,76 @@ export function ChatScreen() {
   }, [pendingConversationProfileId, selectedConversation, selectedProfile?.id])
 
   useEffect(() => {
+    if (
+      !selectedConversation?.id ||
+      selectedConversation.kind !== 'direct' ||
+      !currentProfileId ||
+      !mySelectedConversationParticipant ||
+      !lastMessage
+    ) {
+      return
+    }
+
+    const isDesktopThreadVisible =
+      typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
+    const isThreadVisible = mobileView === 'thread' || isDesktopThreadVisible
+
+    if (!isThreadVisible) {
+      return
+    }
+
+    const latestMessageTimestamp = getMessageTimestampValue(lastMessage)
+    const currentLastReadValue = getTimestampValue(mySelectedConversationParticipant.last_read_at)
+
+    if (
+      latestMessageTimestamp === 0 ||
+      currentLastReadValue >= latestMessageTimestamp ||
+      pendingReadReceiptRef.current[selectedConversation.id] === lastMessage.created_at
+    ) {
+      return
+    }
+
+    pendingReadReceiptRef.current[selectedConversation.id] = lastMessage.created_at
+
+    setParticipants((currentParticipants) =>
+      currentParticipants.map((participant) => {
+        if (
+          participant.conversation_id !== selectedConversation.id ||
+          participant.user_id !== currentProfileId
+        ) {
+          return participant
+        }
+
+        return getTimestampValue(participant.last_read_at) >= latestMessageTimestamp
+          ? participant
+          : {
+              ...participant,
+              last_read_at: lastMessage.created_at,
+            }
+      })
+    )
+
+    void supabase
+      .from('conversation_participants')
+      .update({ last_read_at: lastMessage.created_at })
+      .eq('conversation_id', selectedConversation.id)
+      .eq('user_id', currentProfileId)
+      .is('left_at', null)
+      .then(({ error }) => {
+        if (error) {
+          console.warn('Conversation read marker could not be updated:', error)
+          delete pendingReadReceiptRef.current[selectedConversation.id]
+        }
+      })
+  }, [
+    currentProfileId,
+    lastMessage,
+    mobileView,
+    mySelectedConversationParticipant,
+    selectedConversation,
+  ])
+
+  useEffect(() => {
     const container = threadScrollRef.current
     const conversationId = selectedConversation?.id ?? null
     const messageCount = selectedMessages.length
@@ -2263,6 +2424,8 @@ export function ChatScreen() {
                     labels={{
                       you: text.chat.you,
                       sent: text.chat.sent,
+                      delivered: text.chat.delivered,
+                      seen: text.chat.seen,
                       sending: text.chat.sending,
                       sendFailed: text.chat.sendFailed,
                       unknownUser: text.chat.unknownUser,
@@ -2275,11 +2438,13 @@ export function ChatScreen() {
                       loading: text.common.loading,
                       today: text.chat.today,
                     }}
+                    emptyState={emptyChatState}
                     isLoading={isLoading}
                     isOpeningConversation={pendingConversationProfileId === selectedProfile?.id && !selectedConversation}
                     hasSelectedProfile={Boolean(selectedProfile)}
                     hasConversation={Boolean(selectedConversation)}
                     membershipsByUserId={membershipsByUserId}
+                    messageStatuses={selectedOutgoingMessageStatuses}
                   />
                 </div>
               </div>

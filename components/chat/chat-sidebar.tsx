@@ -125,6 +125,25 @@ export function ChatSidebar({
   const rowButtonClass =
     'conversation-row-button flex w-full items-start gap-3 text-left'
   const rowActionsClass = 'conversation-row-actions mt-3 flex flex-wrap gap-2 pl-[3.5rem]'
+  const discoveryEyebrow = language === 'tr' ? 'KEŞİF' : 'DISCOVERY'
+  const discoveryTitle =
+    language === 'tr' ? 'Yeni bir sohbet için hazırsınız' : 'Ready for a new conversation'
+  const discoveryDescription =
+    language === 'tr'
+      ? 'Listeden bir kişiyi seçin veya kullanıcı adı ile özel arama yapıp yeni bir bağlantı başlatın.'
+      : 'Pick someone from the list or use private search with a username to start a new connection.'
+  const conversationSectionHint =
+    language === 'tr'
+      ? 'Son aktif sohbetleriniz burada sıralanır.'
+      : 'Your most recent active chats appear here.'
+  const requestSectionHint =
+    language === 'tr'
+      ? 'Bekleyen istekleri buradan yönetebilirsiniz.'
+      : 'Manage pending requests from here.'
+  const privateSearchSectionHint =
+    language === 'tr'
+      ? 'Kullanıcı adıyla doğrudan kişi bulun ve güvenli sohbet isteği gönderin.'
+      : 'Find someone directly by username and send a secure chat request.'
 
   return (
     <aside
@@ -171,12 +190,35 @@ export function ChatSidebar({
               />
             </label>
           </div>
+
+          <div className="sidebar-discovery-card mt-4 px-4 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="sidebar-overline text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">
+                  {discoveryEyebrow}
+                </p>
+                <p className="mt-2 text-sm font-semibold text-[color:var(--text-primary)]">
+                  {discoveryTitle}
+                </p>
+                <p className="mt-2 text-xs leading-6 text-[color:var(--text-secondary)]">
+                  {discoveryDescription}
+                </p>
+              </div>
+
+              <span className="sidebar-discovery-chip shrink-0 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[color:var(--text-secondary)]">
+                {labels.privateSearchAction}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="soft-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-3">
         <section className="sidebar-section px-1">
           <SectionHeader title={labels.requestsTitle} count={summary.requests} />
+          <p className="sidebar-section-copy mt-2 px-1 text-xs leading-6 text-[color:var(--text-secondary)]">
+            {requestSectionHint}
+          </p>
           <div className="mt-3">
             {requestItems.length > 0 ? (
               <div className="space-y-2">
@@ -286,6 +328,9 @@ export function ChatSidebar({
 
         <section className="sidebar-section px-1">
           <SectionHeader title={labels.conversationsLabel} count={summary.conversations} />
+          <p className="sidebar-section-copy mt-2 px-1 text-xs leading-6 text-[color:var(--text-secondary)]">
+            {conversationSectionHint}
+          </p>
           <div className="mt-3">
             <ConversationList
               language={language}
@@ -303,6 +348,9 @@ export function ChatSidebar({
 
         <section className="sidebar-section px-1">
           <SectionHeader title={labels.privateSearchTitle} count={privateSearchResult ? 1 : 0} />
+          <p className="sidebar-section-copy mt-2 px-1 text-xs leading-6 text-[color:var(--text-secondary)]">
+            {privateSearchSectionHint}
+          </p>
           <div className="sidebar-search-shell mt-3 space-y-3 px-4 py-4">
             <div>
               <p className="text-sm font-semibold text-[color:var(--text-primary)]">
