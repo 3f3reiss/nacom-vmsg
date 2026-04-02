@@ -40,16 +40,16 @@ export function Composer({
   }
 
   return (
-    <div className="composer-shell shrink-0 rounded-[24px] p-4">
+    <div className="composer-shell shrink-0 overflow-hidden rounded-[24px] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--text-muted)]">
+          <p className="composer-eyebrow text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--text-muted)]">
             {recipientName || hint}
           </p>
-          <p className="mt-2 text-sm text-[color:var(--text-secondary)]">{hint}</p>
+          <p className="composer-hint mt-2 text-sm text-[color:var(--text-secondary)]">{hint}</p>
         </div>
 
-        <div className="hidden items-center gap-2 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--text-secondary)] sm:inline-flex">
+        <div className="composer-status-chip hidden items-center gap-2 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--text-secondary)] sm:inline-flex">
           <span
             className={`h-2 w-2 rounded-full ${
               sending ? 'bg-[color:var(--accent)]' : 'bg-[color:var(--success)]'
@@ -60,7 +60,7 @@ export function Composer({
       </div>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-h-[7rem] flex-1 rounded-[20px] border border-[color:var(--border-soft)] bg-[color:var(--surface-canvas)] p-2">
+        <div className="composer-input-shell min-h-[7rem] flex-1 rounded-[20px] border border-[color:var(--border-soft)] bg-[color:var(--surface-canvas)] p-2">
           <textarea
             value={value}
             onChange={(event) => onChange(event.target.value)}
@@ -78,7 +78,7 @@ export function Composer({
           type="button"
           onClick={onSubmit}
           disabled={disabled || !value.trim() || sending}
-          className="primary-button h-14 min-w-[150px] rounded-[18px] px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          className="primary-button composer-submit h-14 min-w-[150px] rounded-[18px] px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           {sending ? sendingLabel : sendLabel}
         </button>

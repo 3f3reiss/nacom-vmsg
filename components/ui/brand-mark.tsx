@@ -6,10 +6,20 @@ type BrandMarkProps = {
 
 export function BrandMark({ label, caption, compact = false }: BrandMarkProps) {
   return (
-    <div className={`flex items-center ${compact ? 'gap-3' : 'gap-4'}`}>
-      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[color:var(--border-soft)] bg-[linear-gradient(160deg,rgba(255,255,255,0.16),rgba(255,255,255,0.02))] shadow-[var(--shadow-soft)]">
-        <div className="absolute inset-[2px] rounded-[14px] bg-[linear-gradient(145deg,var(--surface-elevated),var(--surface-panel))]" />
-        <div className="absolute inset-[7px] rounded-[10px] bg-[linear-gradient(145deg,var(--accent),var(--accent-strong))] opacity-95" />
+    <div className={`brand-mark-shell flex items-center transition-all duration-200 ease-out ${compact ? 'gap-3' : 'gap-4'}`}>
+      <div
+        className={`brand-mark-badge relative flex shrink-0 items-center justify-center overflow-hidden border border-[color:var(--border-soft)] shadow-[var(--shadow-soft)] transition-all duration-200 ease-out ${
+          compact ? 'h-11 w-11 rounded-[1.15rem]' : 'h-12 w-12 rounded-[1.35rem]'
+        }`}
+      >
+        <div className="brand-mark-badge-glow absolute inset-0" />
+        <div className="absolute inset-[2px] rounded-[inherit] bg-[linear-gradient(145deg,var(--surface-elevated),color-mix(in_srgb,var(--surface-panel)_88%,transparent))]" />
+        <div
+          className={`absolute bg-[linear-gradient(145deg,var(--accent),var(--accent-strong))] opacity-95 ${
+            compact ? 'inset-[7px] rounded-[0.78rem]' : 'inset-[8px] rounded-[0.88rem]'
+          }`}
+        />
+        <div className="absolute inset-x-[22%] top-[18%] h-[1px] bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.72),transparent)]" />
         <div className="relative flex items-center gap-1 text-[13px] font-bold tracking-[0.22em] text-[color:var(--accent-contrast)]">
           <span>N</span>
           <span>V</span>
@@ -18,12 +28,18 @@ export function BrandMark({ label, caption, compact = false }: BrandMarkProps) {
 
       <div className="min-w-0">
         <p
-          className={`${compact ? 'text-[0.98rem]' : 'text-lg'} truncate font-semibold tracking-[-0.02em] text-[color:var(--text-primary)]`}
+          className={`truncate font-semibold tracking-[-0.03em] text-[color:var(--text-primary)] ${
+            compact ? 'text-[1rem]' : 'text-[1.16rem]'
+          }`}
         >
           {label}
         </p>
         {caption ? (
-          <p className="mt-0.5 truncate text-[10px] uppercase tracking-[0.24em] text-[color:var(--text-muted)]">
+          <p
+            className={`truncate uppercase tracking-[0.26em] text-[color:var(--text-muted)] ${
+              compact ? 'mt-0.5 text-[10px]' : 'mt-1 text-[10.5px]'
+            }`}
+          >
             {caption}
           </p>
         ) : null}

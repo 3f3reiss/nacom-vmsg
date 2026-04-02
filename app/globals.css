@@ -130,7 +130,8 @@ main {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 
@@ -140,7 +141,8 @@ button {
 
 button:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+select:focus-visible {
   outline: none;
 }
 
@@ -249,17 +251,43 @@ a {
 
 .premium-card {
   border: 1px solid var(--border-soft);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(16px);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-raised) 96%, transparent) 0%, color-mix(in srgb, var(--surface-panel) 92%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    var(--shadow-soft);
+  backdrop-filter: blur(18px);
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out,
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    backdrop-filter 180ms ease-out;
 }
 
 .premium-card-strong {
   border: 1px solid var(--border-soft);
   background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 8%, transparent), transparent 28%),
     linear-gradient(180deg, var(--surface-strong) 0%, color-mix(in srgb, var(--surface-strong) 90%, white) 100%);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    var(--shadow-soft);
+  backdrop-filter: blur(20px);
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out,
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    backdrop-filter 180ms ease-out;
+}
+
+.premium-card:hover,
+.premium-card-strong:hover {
+  border-color: color-mix(in srgb, var(--border-strong) 52%, var(--border-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 52px rgba(1, 8, 18, 0.24);
 }
 
 .nacom-pass-app-theme {
@@ -339,6 +367,49 @@ a {
   );
 }
 
+.brand-mark-shell {
+  position: relative;
+  transition: transform 180ms ease-out, opacity 180ms ease-out;
+}
+
+.brand-mark-badge {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02)),
+    color-mix(in srgb, var(--surface-panel) 88%, transparent);
+  backdrop-filter: blur(18px);
+  transition:
+    transform 180ms ease-out,
+    box-shadow 180ms ease-out,
+    border-color 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+.brand-mark-badge-glow {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.2), transparent 34%),
+    radial-gradient(circle at 76% 84%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 38%);
+  opacity: 0.9;
+  transition: opacity 180ms ease-out, transform 180ms ease-out, filter 180ms ease-out;
+}
+
+.brand-mark-shell:hover {
+  transform: translateY(-1px);
+}
+
+.brand-mark-shell:hover .brand-mark-badge {
+  transform: translate3d(1px, -1px, 0) scale(1.02);
+  border-color: color-mix(in srgb, var(--border-strong) 62%, var(--border-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 36px rgba(1, 8, 18, 0.2);
+}
+
+.brand-mark-shell:hover .brand-mark-badge-glow {
+  opacity: 1;
+  transform: translate3d(2px, -2px, 0);
+  filter: saturate(1.08);
+}
+
 .premium-muted {
   border: 1px solid var(--border-soft);
   background: var(--surface-muted);
@@ -363,20 +434,22 @@ a {
 .textarea-field {
   width: 100%;
   border: 1px solid var(--border-soft);
-  border-radius: 1.1rem;
-  background: color-mix(in srgb, var(--surface-muted) 72%, var(--surface-elevated));
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-muted) 74%, transparent), color-mix(in srgb, var(--surface-elevated) 96%, transparent));
   color: var(--text-primary);
   outline: none;
   transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    background 160ms ease,
-    transform 160ms ease;
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background 180ms ease-out,
+    transform 180ms ease-out,
+    opacity 180ms ease-out;
 }
 
 .input-field {
-  min-height: 3.35rem;
-  padding: 0.9rem 1rem;
+  min-height: 3.45rem;
+  padding: 0.95rem 1rem;
 }
 
 .textarea-field {
@@ -386,8 +459,28 @@ a {
 .input-field:focus,
 .textarea-field:focus {
   border-color: color-mix(in srgb, var(--accent) 88%, white);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
-  background: color-mix(in srgb, var(--surface-elevated) 92%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent),
+    0 14px 30px rgba(3, 13, 28, 0.08);
+  background: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
+}
+
+.auth-field-shell .input-field,
+.auth-field-shell .textarea-field {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  min-height: auto;
+  padding: 0.55rem 0 0;
+}
+
+.auth-field-shell .input-field:focus,
+.auth-field-shell .textarea-field:focus {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .primary-button,
@@ -399,31 +492,50 @@ a {
   gap: 0.65rem;
   border-radius: 1rem;
   font-weight: 600;
+  transform: translate3d(0, 0, 0) scale(1);
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    background 160ms ease,
-    box-shadow 160ms ease,
-    color 160ms ease,
-    opacity 160ms ease;
+    transform 180ms ease-out,
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    box-shadow 180ms ease-out,
+    color 180ms ease-out,
+    opacity 180ms ease-out;
 }
 
 .primary-button {
   background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   color: var(--accent-contrast);
-  box-shadow: var(--shadow-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    var(--shadow-accent);
 }
 
 .primary-button:hover:not(:disabled),
 .secondary-button:hover:not(:disabled),
 .ghost-button:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0) scale(1.02);
+}
+
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.ghost-button:active:not(:disabled) {
+  transform: translate3d(0, 0, 0) scale(0.98);
+}
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.ghost-button:focus-visible {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent),
+    var(--shadow-accent);
 }
 
 .secondary-button {
   border: 1px solid var(--border-soft);
-  background: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-muted) 78%, transparent));
   color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .ghost-button {
@@ -453,6 +565,19 @@ a {
 .soft-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--accent) 30%, transparent) transparent;
+}
+
+.soft-scrollbar,
+.soft-scrollbar * {
+  scroll-behavior: smooth;
+}
+
+.settings-section-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: color-mix(in srgb, var(--border-strong) 56%, var(--border-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 50px rgba(1, 8, 18, 0.22);
 }
 
 .soft-scrollbar::-webkit-scrollbar {
@@ -523,6 +648,15 @@ a {
   padding: 1.2rem 1.12rem 1rem;
 }
 
+.sidebar-overline {
+  color: color-mix(in srgb, var(--text-muted) 96%, white);
+}
+
+.sidebar-lead-copy {
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--text-secondary) 96%, white);
+}
+
 .sidebar-search-shell {
   border: 1px solid color-mix(in srgb, var(--border-soft) 84%, var(--nacom-pass-app-border, transparent));
   border-radius: 1.25rem;
@@ -532,6 +666,21 @@ a {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.03),
     0 10px 24px rgba(2, 10, 22, 0.08);
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background 180ms ease-out;
+}
+
+.sidebar-search-shell:hover {
+  border-color: color-mix(in srgb, var(--border-strong) 34%, var(--border-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 14px 28px rgba(2, 10, 22, 0.1);
+}
+
+.sidebar-search-input {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .sidebar-section {
@@ -555,25 +704,53 @@ a {
   );
 }
 
+.sidebar-section-header {
+  min-height: 1.9rem;
+}
+
+.sidebar-section-count,
+.sidebar-metric-badge {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-muted) 88%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 24px rgba(2, 10, 22, 0.08);
+  backdrop-filter: blur(12px);
+}
+
 .sidebar-empty-state {
   border: 1px dashed color-mix(in srgb, var(--border-soft) 100%, transparent);
   border-radius: 1.15rem;
-  background: color-mix(in srgb, var(--surface-muted) 92%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-muted) 92%, transparent), color-mix(in srgb, var(--surface-row) 86%, transparent));
   padding: 1rem 1rem;
   color: var(--text-secondary);
 }
 
 .sidebar-row {
   position: relative;
+  overflow: hidden;
   border-radius: 1.15rem;
-  border: 1px solid color-mix(in srgb, var(--border-soft) 16%, transparent);
-  background: color-mix(in srgb, var(--surface-row) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-soft) 24%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-row) 76%, transparent) 0%, color-mix(in srgb, var(--surface-row) 52%, transparent) 100%);
   transition:
-    border-color 150ms ease,
-    background 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease,
-    opacity 150ms ease;
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    box-shadow 180ms ease-out,
+    transform 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+.sidebar-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 26%),
+    radial-gradient(circle at 86% 14%, var(--nacom-pass-app-highlight, rgba(125, 183, 255, 0.08)), transparent 26%);
+  opacity: 0.8;
 }
 
 .sidebar-row::before {
@@ -586,13 +763,19 @@ a {
   border-radius: 999px;
   background: linear-gradient(180deg, var(--accent), var(--accent-strong));
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity 180ms ease-out;
 }
 
+.sidebar-row:focus-within,
 .sidebar-row:hover {
-  border-color: color-mix(in srgb, var(--border-soft) 92%, transparent);
-  background: color-mix(in srgb, var(--surface-row-hover) 88%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--border-strong) 30%, var(--border-soft));
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 7%, transparent), transparent 28%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-row-hover) 88%, transparent) 0%, color-mix(in srgb, var(--surface-row) 62%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 16px 28px rgba(2, 10, 22, 0.09);
 }
 
 .sidebar-row-selected {
@@ -602,7 +785,8 @@ a {
     linear-gradient(180deg, color-mix(in srgb, var(--surface-row-active) 74%, var(--surface-elevated)) 0%, color-mix(in srgb, var(--surface-row-active) 46%, transparent) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 14px 30px rgba(2, 10, 22, 0.1);
+    0 18px 34px rgba(2, 10, 22, 0.12);
+  transform: translateY(-1px);
 }
 
 .nacom-pass-app-ultimate .sidebar-search-shell,
@@ -624,13 +808,39 @@ a {
   text-align: left;
 }
 
+.conversation-row-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.conversation-row-avatar {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  padding: 0.12rem;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 88%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-muted) 84%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 20px rgba(2, 10, 22, 0.08);
+}
+
+.conversation-row-meta {
+  min-width: 4.3rem;
+}
+
+.conversation-row-handle {
+  letter-spacing: 0.02em;
+}
+
 .conversation-row-preview {
-  margin-top: 0.4rem;
+  margin-top: 0.48rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.8rem;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-secondary);
 }
 
@@ -638,18 +848,26 @@ a {
   font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-muted);
+  letter-spacing: 0.04em;
+  transition: color 180ms ease-out;
 }
 
 .conversation-row-status {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  margin-top: 0.3rem;
+  margin-top: 0.42rem;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 92%, transparent);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-muted) 84%, transparent));
+  padding: 0.32rem 0.6rem;
   font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text-muted);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .conversation-row-status::before {
@@ -665,22 +883,51 @@ a {
   background: var(--success);
 }
 
+.conversation-row-status-request {
+  color: color-mix(in srgb, var(--text-secondary) 96%, white);
+}
+
+.conversation-row-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-row:hover .conversation-row-time,
+.sidebar-row-selected .conversation-row-time {
+  color: color-mix(in srgb, var(--text-primary) 78%, var(--text-secondary));
+}
+
+.sidebar-row-selected .conversation-row-status {
+  border-color: color-mix(in srgb, var(--border-strong) 54%, var(--border-soft));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 54%, var(--surface-elevated)), color-mix(in srgb, var(--surface-muted) 88%, transparent));
+  color: color-mix(in srgb, var(--text-primary) 82%, var(--text-secondary));
+}
+
 .sidebar-row-action {
   border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-elevated) 94%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-muted) 84%, transparent));
   color: var(--text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 18px rgba(2, 10, 22, 0.06);
   transition:
-    border-color 150ms ease,
-    background 150ms ease,
-    transform 150ms ease,
-    opacity 150ms ease;
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    transform 180ms ease-out,
+    opacity 180ms ease-out,
+    box-shadow 180ms ease-out;
 }
 
 .sidebar-row-action:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--border-strong) 82%, transparent);
   background: color-mix(in srgb, var(--accent-soft) 54%, var(--surface-elevated));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 24px rgba(2, 10, 22, 0.1);
 }
 
 .sidebar-row-action:disabled {
@@ -756,12 +1003,12 @@ a {
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 8px 18px rgba(2, 10, 22, 0.08);
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    background 160ms ease,
-    box-shadow 160ms ease,
-    color 160ms ease,
-    opacity 160ms ease;
+    transform 180ms ease-out,
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    box-shadow 180ms ease-out,
+    color 180ms ease-out,
+    opacity 180ms ease-out;
 }
 
 .sidebar-pass-button:hover:not(:disabled),
@@ -814,7 +1061,10 @@ a {
   background:
     radial-gradient(circle at 12% 10%, var(--nacom-pass-app-tint, transparent), transparent 28%),
     linear-gradient(180deg, color-mix(in srgb, var(--surface-strong) 96%, transparent) 0%, color-mix(in srgb, var(--surface-panel) 96%, transparent) 100%);
-  box-shadow: var(--shadow-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    var(--shadow-soft);
+  backdrop-filter: blur(22px);
 }
 
 .thread-surface::before {
@@ -837,19 +1087,349 @@ a {
 }
 
 .thread-empty-state {
+  position: relative;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
-  background: color-mix(in srgb, var(--surface-muted) 92%, transparent);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 12%, transparent), transparent 34%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-panel) 96%, transparent) 0%, color-mix(in srgb, var(--surface-muted) 88%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 52px rgba(2, 10, 22, 0.16);
+  backdrop-filter: blur(18px);
+}
+
+.thread-empty-state::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 82% 18%, var(--nacom-pass-app-highlight, rgba(125, 183, 255, 0.1)), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 24%);
+}
+
+.thread-empty-state > * {
+  position: relative;
+  z-index: 1;
+}
+
+.thread-empty-badge {
+  display: flex;
+  justify-content: center;
+}
+
+.thread-empty-copy {
+  max-width: 26rem;
+  margin-left: auto;
+  margin-right: auto;
+  text-wrap: balance;
 }
 
 .message-day-chip {
-  border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
-  background: color-mix(in srgb, var(--surface-muted) 90%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2rem;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 94%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-muted) 88%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 24px rgba(2, 10, 22, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.message-cluster-shell {
+  position: relative;
+}
+
+.message-cluster-meta {
+  line-height: 1;
+}
+
+.message-cluster-time {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.message-delivery-chip {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+}
+
+.message-delivery-chip-pending {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-muted) 98%, transparent), color-mix(in srgb, var(--surface-row) 90%, transparent));
+}
+
+.message-delivery-chip-failed {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--danger-soft) 90%, transparent), color-mix(in srgb, var(--danger-soft) 68%, transparent));
+}
+
+.message-bubble {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 36px rgba(2, 10, 22, 0.12);
+  transition:
+    transform 180ms ease-out,
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+.message-bubble::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.message-bubble-own {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 34px rgba(55, 112, 205, 0.22);
+}
+
+.message-bubble-own::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 38%),
+    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.16), transparent 24%);
+}
+
+.message-bubble-pending {
+  filter: saturate(0.96);
+}
+
+.message-bubble-failed {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 30px rgba(117, 43, 62, 0.14);
+}
+
+.message-bubble-failed::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 34%),
+    radial-gradient(circle at 18% 18%, rgba(255, 169, 185, 0.14), transparent 26%);
+}
+
+.message-bubble-incoming {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 98%, transparent) 0%, color-mix(in srgb, var(--surface-panel) 92%, transparent) 100%);
+}
+
+.message-bubble-incoming::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 36%),
+    radial-gradient(circle at 84% 16%, var(--nacom-pass-app-tint, rgba(255, 255, 255, 0.06)), transparent 28%);
+}
+
+.message-bubble-content {
+  position: relative;
+  z-index: 1;
+  text-wrap: pretty;
 }
 
 .composer-shell {
+  position: relative;
   border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
   background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 8%, transparent), transparent 28%),
     linear-gradient(180deg, color-mix(in srgb, var(--surface-panel) 96%, transparent) 0%, color-mix(in srgb, var(--surface-elevated) 95%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 22px 42px rgba(2, 10, 22, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.composer-shell::before,
+.chat-header-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.composer-shell::before {
+  background:
+    radial-gradient(circle at 16% 0%, var(--nacom-pass-app-highlight, rgba(125, 183, 255, 0.08)), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 18%);
+}
+
+.composer-shell > *,
+.chat-header-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+.composer-eyebrow {
+  letter-spacing: 0.24em;
+}
+
+.composer-hint {
+  color: color-mix(in srgb, var(--text-secondary) 94%, white);
+}
+
+.composer-status-chip {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 20px rgba(2, 10, 22, 0.08);
+  backdrop-filter: blur(10px);
+}
+
+.composer-input-shell {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-canvas) 98%, transparent) 0%, color-mix(in srgb, var(--surface-panel) 92%, transparent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 16px 30px rgba(2, 10, 22, 0.08);
+  transition:
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    box-shadow 180ms ease-out,
+    transform 180ms ease-out;
+}
+
+.composer-input-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 22%),
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 9%, transparent), transparent 24%);
+}
+
+.composer-input-shell:focus-within {
+  border-color: color-mix(in srgb, var(--border-strong) 72%, var(--border-soft));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
+    0 20px 38px rgba(6, 18, 34, 0.12);
+}
+
+.composer-submit {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 34px rgba(55, 112, 205, 0.22);
+}
+
+.chat-header-shell {
+  position: relative;
+  backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 16px 28px rgba(2, 10, 22, 0.08);
+}
+
+.chat-header-shell-active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 32px rgba(2, 10, 22, 0.1);
+}
+
+.chat-header-shell::before {
+  background:
+    radial-gradient(circle at 12% 0%, var(--nacom-pass-app-highlight, rgba(125, 183, 255, 0.08)), transparent 26%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 20%);
+}
+
+.chat-header-avatar-shell {
+  position: relative;
+  padding: 0.2rem;
+  border: 1px solid color-mix(in srgb, var(--border-soft) 92%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-muted) 84%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 30px rgba(2, 10, 22, 0.1);
+}
+
+.chat-header-state-chip {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 94%, transparent), color-mix(in srgb, var(--surface-muted) 86%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 20px rgba(2, 10, 22, 0.06);
+  backdrop-filter: blur(10px);
+}
+
+.chat-header-state-chip-active {
+  border-color: color-mix(in srgb, var(--border-strong) 52%, var(--border-soft));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 52%, var(--surface-elevated)), color-mix(in srgb, var(--surface-muted) 86%, transparent));
+  color: color-mix(in srgb, var(--text-primary) 82%, var(--text-secondary));
+}
+
+.chat-header-state-chip-idle {
+  color: color-mix(in srgb, var(--text-secondary) 94%, white);
+}
+
+.chat-header-secondary-row {
+  color: color-mix(in srgb, var(--text-secondary) 94%, white);
+}
+
+.chat-header-handle {
+  letter-spacing: 0.02em;
+}
+
+.chat-header-presence-pill {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 92%, transparent);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 95%, transparent), color-mix(in srgb, var(--surface-muted) 84%, transparent));
+  padding: 0.34rem 0.72rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(10px);
+}
+
+.chat-header-presence-dot {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--surface-panel) 82%, transparent);
+}
+
+.chat-header-bio {
+  text-wrap: pretty;
+}
+
+.chat-header-activity {
+  letter-spacing: 0.02em;
+}
+
+.chat-header-action-button,
+.chat-header-start-button,
+.chat-header-back-button {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 24px rgba(2, 10, 22, 0.08);
+  backdrop-filter: blur(10px);
+}
+
+.chat-header-action-menu {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 97%, transparent), color-mix(in srgb, var(--surface-panel) 94%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 20px 40px rgba(2, 10, 22, 0.18);
+}
+
+.chat-header-action-danger {
+  transition:
+    background 180ms ease-out,
+    transform 180ms ease-out,
+    color 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+.chat-header-action-danger:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .chat-header-shell.nacom-pass-app-theme {
@@ -861,8 +1441,10 @@ a {
 
 .chat-header-shell.nacom-pass-app-ultimate {
   box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
     inset 0 -1px 0 rgba(134, 181, 255, 0.08),
-    0 0 18px rgba(91, 157, 255, 0.05);
+    0 0 18px rgba(91, 157, 255, 0.05),
+    0 16px 28px rgba(2, 10, 22, 0.08);
 }
 
 .nacom-pass-app-theme .composer-shell {
@@ -874,8 +1456,10 @@ a {
 
 .nacom-pass-app-ultimate .composer-shell {
   box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 0 0 1px rgba(134, 181, 255, 0.08),
-    0 0 18px rgba(91, 157, 255, 0.05);
+    0 0 18px rgba(91, 157, 255, 0.05),
+    0 22px 42px rgba(2, 10, 22, 0.12);
 }
 
 .nacom-pass-name {

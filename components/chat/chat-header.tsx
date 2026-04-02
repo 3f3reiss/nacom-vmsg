@@ -85,6 +85,8 @@ export function ChatHeader({
   const fontClass = getNacomPassFontClass(membership, preferences)
   const canDeleteConversation = hasConversation && Boolean(onDeleteConversation)
   const isActionMenuOpen = isMenuOpen && canDeleteConversation && !isDeletingConversation
+  const headerClassName = `chat-header-shell ${profile ? 'chat-header-shell-active' : ''} shrink-0 overflow-hidden border-b border-[color:var(--border-soft)] px-4 py-4 sm:px-5 sm:py-5 ${appThemeClass} ${appGlowClass} ${surfaceClass}`.trim()
+  const stateChipClassName = `chat-header-state-chip ${hasConversation ? 'chat-header-state-chip-active' : 'chat-header-state-chip-idle'} rounded-full border border-[color:var(--border-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--text-secondary)]`
 
   useEffect(() => {
     if (!isActionMenuOpen) {
@@ -113,15 +115,13 @@ export function ChatHeader({
   }, [isActionMenuOpen])
 
   return (
-    <header
-      className={`chat-header-shell shrink-0 border-b border-[color:var(--border-soft)] px-4 py-4 sm:px-5 sm:py-5 ${appThemeClass} ${appGlowClass} ${surfaceClass}`.trim()}
-    >
+    <header className={headerClassName}>
       {showMobileBackButton ? (
         <div className="mb-4 xl:hidden">
           <button
             type="button"
             onClick={onMobileBack}
-            className="secondary-button min-h-10 rounded-[14px] px-3 text-xs font-semibold"
+            className="secondary-button chat-header-back-button min-h-10 rounded-[14px] px-3 text-xs font-semibold"
           >
             <svg
               viewBox="0 0 20 20"
@@ -143,7 +143,9 @@ export function ChatHeader({
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <Avatar name={profileName} src={avatarUrl} size="lg" />
+          <div className="chat-header-avatar-shell rounded-[24px]">
+            <Avatar name={profileName} src={avatarUrl} size="lg" />
+          </div>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -155,18 +157,18 @@ export function ChatHeader({
                 showTier
                 className={`max-w-full ${fontClass}`}
               />
-              <span className="rounded-full border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--text-secondary)]">
+              <span className={stateChipClassName}>
                 {hasConversation ? labels.conversationReady : labels.conversationNotCreated}
               </span>
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <p className="text-sm font-medium text-[color:var(--text-secondary)]">
+            <div className="chat-header-secondary-row mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="chat-header-handle text-sm font-medium text-[color:var(--text-secondary)]">
                 {profile ? `@${profile.username}` : labels.unknownPresence}
               </p>
-              <span className="inline-flex items-center gap-2 text-sm text-[color:var(--text-secondary)]">
+              <span className="chat-header-presence-pill inline-flex items-center gap-2 text-sm text-[color:var(--text-secondary)]">
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`chat-header-presence-dot h-2 w-2 rounded-full ${
                     hasPresence ? 'bg-[color:var(--success)]' : 'bg-[color:var(--text-muted)]'
                   }`}
                 />
@@ -174,10 +176,12 @@ export function ChatHeader({
               </span>
             </div>
 
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-[color:var(--text-secondary)]">
+            <p className="chat-header-bio mt-3 max-w-3xl text-sm leading-6 text-[color:var(--text-secondary)]">
               {profile?.bio?.trim() || labels.noBio}
             </p>
-            <p className="mt-2 text-[12px] text-[color:var(--text-muted)]">{activityLabel}</p>
+            <p className="chat-header-activity mt-2 text-[12px] text-[color:var(--text-muted)]">
+              {activityLabel}
+            </p>
           </div>
         </div>
 
@@ -190,7 +194,7 @@ export function ChatHeader({
               aria-haspopup="menu"
               aria-expanded={isActionMenuOpen}
               aria-label={labels.conversationActions}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-[16px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)] transition hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-elevated)] hover:text-[color:var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="chat-header-action-button inline-flex h-11 w-11 items-center justify-center rounded-[16px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)] transition hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-elevated)] hover:text-[color:var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <svg
                 viewBox="0 0 20 20"
@@ -207,7 +211,7 @@ export function ChatHeader({
               <div
                 role="menu"
                 aria-label={labels.conversationActions}
-                className="absolute right-0 top-[calc(100%+0.55rem)] z-20 min-w-[180px] rounded-[18px] border border-[color:var(--border-soft)] bg-[color:var(--surface-elevated)] p-2 shadow-[0_18px_44px_rgba(2,10,22,0.18)] backdrop-blur"
+                className="chat-header-action-menu absolute right-0 top-[calc(100%+0.55rem)] z-20 min-w-[180px] rounded-[18px] border border-[color:var(--border-soft)] bg-[color:var(--surface-elevated)] p-2 shadow-[0_18px_44px_rgba(2,10,22,0.18)] backdrop-blur"
               >
                 <button
                   type="button"
@@ -217,7 +221,7 @@ export function ChatHeader({
                     onDeleteConversation?.()
                   }}
                   disabled={isDeletingConversation}
-                  className="flex w-full items-center rounded-[14px] px-3 py-2.5 text-left text-sm font-semibold text-[color:var(--danger,#d44949)] transition hover:bg-[color:var(--surface-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="chat-header-action-danger flex w-full items-center rounded-[14px] px-3 py-2.5 text-left text-sm font-semibold text-[color:var(--danger,#d44949)] transition hover:bg-[color:var(--surface-muted)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isDeletingConversation ? labels.deletingConversation : labels.deleteConversation}
                 </button>
@@ -230,7 +234,7 @@ export function ChatHeader({
               type="button"
               onClick={onStartConversation}
               disabled={isCreatingConversation}
-              className="primary-button min-h-11 rounded-[16px] px-4 text-sm"
+              className="primary-button chat-header-start-button min-h-11 rounded-[16px] px-4 text-sm"
             >
               {isCreatingConversation ? '...' : labels.startConversation}
             </button>

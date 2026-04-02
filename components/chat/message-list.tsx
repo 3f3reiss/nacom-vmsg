@@ -9,6 +9,7 @@ import {
   formatTime,
   getProfileName,
 } from '../../lib/profile-utils'
+import { BrandMark } from '../ui/brand-mark'
 import { NacomPassIdentity } from '../ui/nacom-pass-identity'
 
 type MessageListProps = {
@@ -68,8 +69,17 @@ export function MessageList({
   function renderState(label: string) {
     return (
       <div className="flex h-full items-center justify-center px-4 py-8">
-        <div className="thread-empty-state max-w-md rounded-[24px] px-6 py-7 text-center text-sm leading-7 text-[color:var(--text-secondary)]">
-          {label}
+        <div className="thread-empty-state max-w-md rounded-[28px] px-6 py-7 text-center">
+          <div className="thread-empty-badge">
+            <BrandMark
+              label="NACOM"
+              caption={language === 'tr' ? 'Mesaj Alani' : 'Message space'}
+              compact
+            />
+          </div>
+          <p className="thread-empty-copy mt-5 text-sm leading-7 text-[color:var(--text-secondary)]">
+            {label}
+          </p>
         </div>
       </div>
     )
@@ -147,12 +157,12 @@ export function MessageList({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 pb-1 sm:space-y-6">
       <AnimatePresence initial={false}>
         {entries.map((entry, entryIndex) => {
           if (entry.type === 'day') {
             return (
-              <div key={entry.key} className="flex justify-center py-1">
+              <div key={entry.key} className="flex justify-center py-2">
                 <div className="message-day-chip rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--text-muted)]">
                   {entry.label}
                 </div>
@@ -171,9 +181,9 @@ export function MessageList({
               transition={{ duration: 0.16, delay: Math.min(entryIndex * 0.01, 0.08) }}
               className={`flex ${entry.isOwn ? 'justify-end' : 'justify-start'}`}
             >
-              <article className="max-w-[86%] sm:max-w-[74%]">
+              <article className="message-cluster-shell max-w-[88%] sm:max-w-[76%]">
                 <div
-                  className={`mb-2 flex items-center gap-2 ${
+                  className={`message-cluster-meta mb-2.5 flex items-center gap-2 ${
                     entry.isOwn ? 'justify-end' : 'justify-start'
                   }`}
                 >
@@ -185,15 +195,15 @@ export function MessageList({
                     language={language}
                     size="sm"
                   />
-                  <span className="text-[11px] text-[color:var(--text-muted)]">
+                  <span className="message-cluster-time text-[11px] text-[color:var(--text-muted)]">
                     {formatTime(entry.timestamp, language)}
                   </span>
                   {entry.isOwn && deliveryState ? (
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                      className={`message-delivery-chip rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
                         deliveryState === 'failed'
-                          ? 'border-[color:var(--danger-soft)] bg-[color:var(--danger-soft)] text-[color:var(--danger)]'
-                          : 'border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-muted)]'
+                          ? 'message-delivery-chip-failed border-[color:var(--danger-soft)] bg-[color:var(--danger-soft)] text-[color:var(--danger)]'
+                          : 'message-delivery-chip-pending border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-muted)]'
                       }`}
                     >
                       {deliveryState === 'failed' ? labels.sendFailed : labels.sending}
@@ -209,17 +219,19 @@ export function MessageList({
                   {entry.messages.map((message, messageIndex) => (
                     <div
                       key={message.id}
-                      className={`max-w-full border px-4 py-2.5 text-[15px] leading-7 shadow-[var(--shadow-soft)] ${
+                      className={`message-bubble max-w-full border px-4 py-3 text-[15px] leading-7 ${
                         entry.isOwn
                           ? message.delivery_state === 'failed'
-                            ? 'border-[color:var(--danger-soft)] bg-[color:var(--danger-soft)]/50 text-[color:var(--text-primary)]'
+                            ? 'message-bubble-own message-bubble-failed border-[color:var(--danger-soft)] bg-[color:var(--danger-soft)]/50 text-[color:var(--text-primary)]'
                             : message.delivery_state === 'pending'
-                              ? 'border-transparent bg-[linear-gradient(135deg,color-mix(in_srgb,var(--accent)_88%,white),var(--accent-strong))] text-[color:var(--accent-contrast)] opacity-80'
-                              : 'border-transparent bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-[color:var(--accent-contrast)]'
-                          : 'border-[color:var(--border-soft)] bg-[color:var(--surface-elevated)] text-[color:var(--text-primary)]'
+                              ? 'message-bubble-own message-bubble-pending border-transparent bg-[linear-gradient(135deg,color-mix(in_srgb,var(--accent)_88%,white),var(--accent-strong))] text-[color:var(--accent-contrast)] opacity-80'
+                              : 'message-bubble-own border-transparent bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-[color:var(--accent-contrast)]'
+                          : 'message-bubble-incoming border-[color:var(--border-soft)] bg-[color:var(--surface-elevated)] text-[color:var(--text-primary)]'
                       } ${getBubbleRadiusClass(entry.isOwn, messageIndex, entry.messages.length)}`}
                     >
-                      <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                      <p className="message-bubble-content whitespace-pre-wrap break-words">
+                        {message.content}
+                      </p>
                     </div>
                   ))}
                 </div>

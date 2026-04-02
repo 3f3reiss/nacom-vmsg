@@ -17,6 +17,7 @@ import { ThemeToggle } from '../ui/theme-toggle'
 import { LanguageToggle } from '../ui/language-toggle'
 import { NoticeBanner } from '../ui/notice-banner'
 import { NacomPassIdentity } from '../ui/nacom-pass-identity'
+import { BrandMark } from '../ui/brand-mark'
 import { getProfileName } from '../../lib/profile-utils'
 import {
   NACOM_PASS_BACKGROUND_OPTIONS,
@@ -143,30 +144,41 @@ function SettingsPanelContent({
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-[rgba(4,10,20,0.56)] backdrop-blur-sm">
       <button type="button" onClick={onClose} className="absolute inset-0" aria-label={labels.close} />
-      <motion.aside initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.22, ease: 'easeOut' }} className="soft-scrollbar absolute inset-0 flex w-full flex-col overflow-y-auto bg-[color:var(--surface-panel)] p-4 shadow-[var(--shadow-large)] backdrop-blur-2xl sm:right-0 sm:left-auto sm:max-w-[660px] sm:border-l sm:border-[color:var(--border-soft)] sm:p-6">
-        <div className="mb-5 border-b border-[color:var(--border-soft)] pb-4 sm:pb-5">
+      <motion.aside initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.22, ease: 'easeOut' }} className="soft-scrollbar absolute inset-0 flex w-full flex-col overflow-y-auto bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-panel)_98%,black),color-mix(in_srgb,var(--surface-strong)_96%,black))] p-3 shadow-[var(--shadow-large)] backdrop-blur-2xl sm:right-0 sm:left-auto sm:max-w-[760px] sm:border-l sm:border-[color:var(--border-soft)] sm:p-5">
+        <div className="mb-5 rounded-[32px] border border-[color:var(--border-soft)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-elevated)_96%,transparent),color-mix(in_srgb,var(--surface-panel)_92%,transparent))] p-4 shadow-[var(--shadow-soft)] sm:p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[color:var(--accent-strong)]">{labels.title}</p>
-              <h3 className="mt-3 truncate text-3xl font-semibold tracking-[-0.03em] text-[color:var(--text-primary)]">{profileName}</h3>
+              <BrandMark label="NACOM VMSG" caption={labels.title} compact />
+              <h3 className="mt-5 truncate text-[2rem] font-semibold tracking-[-0.04em] text-[color:var(--text-primary)] sm:text-[2.35rem]">{profileName}</h3>
               <p className="mt-3 max-w-xl text-sm leading-7 text-[color:var(--text-secondary)]">{labels.subtitle}</p>
             </div>
-            <button type="button" onClick={onClose} className="secondary-button min-h-11 rounded-[16px] px-4 text-sm">{labels.close}</button>
+            <button type="button" onClick={onClose} className="secondary-button min-h-11 rounded-[18px] px-4 text-sm">{labels.close}</button>
           </div>
-          <div className={`mt-5 rounded-[24px] border border-[color:var(--border-soft)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-elevated)_96%,transparent),color-mix(in_srgb,var(--surface-row)_92%,transparent))] p-4 ${surfaceClass}`}>
-            <div className="flex items-center gap-4">
+          <div className={`mt-5 overflow-hidden rounded-[28px] border border-[color:var(--border-soft)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-elevated)_98%,transparent),color-mix(in_srgb,var(--surface-row)_92%,transparent))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ${surfaceClass}`}>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <Avatar name={profileName} src={avatarUrl} size="xl" />
               <div className="min-w-0 flex-1">
-                <NacomPassIdentity name={profileName} membership={passMembership} language={language} size="lg" showTier className={`max-w-full ${fontClass}`} />
-                <p className="mt-1 truncate text-xs text-[color:var(--text-secondary)]">{profile ? `@${profile.username}` : labels.notSet}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">{labels.profileSection}</p>
+                <NacomPassIdentity name={profileName} membership={passMembership} language={language} size="lg" showTier className={`mt-3 max-w-full ${fontClass}`} />
+                <p className="mt-2 truncate text-xs text-[color:var(--text-secondary)]">{profile ? `@${profile.username}` : labels.notSet}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <p className="inline-flex rounded-full border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--text-secondary)]">{sessionBadge}</p>
                   <p className="inline-flex rounded-full border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--text-secondary)]">{membershipLabel}</p>
                 </div>
               </div>
+              <div className="grid gap-2 self-stretch sm:min-w-[170px]">
+                <div className="rounded-[20px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-4 py-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">{labels.language}</p>
+                  <p className="mt-2 text-sm font-semibold text-[color:var(--text-primary)]">{nextLanguage === 'tr' ? labels.languageTurkish : labels.languageEnglish}</p>
+                </div>
+                <div className="rounded-[20px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-4 py-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">{labels.theme}</p>
+                  <p className="mt-2 text-sm font-semibold text-[color:var(--text-primary)]">{nextTheme === 'dark' ? labels.dark : labels.light}</p>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+          <div className="mt-4 flex gap-2 overflow-x-auto rounded-full border border-[color:var(--border-soft)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-muted)_82%,transparent),color-mix(in_srgb,var(--surface-elevated)_82%,transparent))] p-1.5 pb-1">
             {[
               { id: 'profile', label: labels.profileSection },
               { id: 'appearance', label: labels.appearanceSection },
@@ -174,14 +186,14 @@ function SettingsPanelContent({
               { id: 'identity', label: labels.identitySection },
               { id: 'session', label: sessionBadge },
             ].map((section) => (
-              <button key={section.id} type="button" onClick={() => jumpToSection(section.id as SettingsSection)} className={`rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition ${activeSection === section.id ? 'bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-[color:var(--accent-contrast)] shadow-[var(--shadow-accent)]' : 'border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)]'}`}>{section.label}</button>
+              <button key={section.id} type="button" onClick={() => jumpToSection(section.id as SettingsSection)} className={`rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-all duration-200 ease-out ${activeSection === section.id ? 'bg-[linear-gradient(135deg,var(--accent),var(--accent-strong))] text-[color:var(--accent-contrast)] shadow-[var(--shadow-accent)] ring-1 ring-[color:var(--border-strong)]' : 'text-[color:var(--text-secondary)] hover:bg-[color:var(--surface-elevated)] hover:text-[color:var(--text-primary)]'}`}>{section.label}</button>
             ))}
           </div>
         </div>
         <div className="space-y-5">
           {notice ? <NoticeBanner message={notice.message} tone={notice.tone} /> : null}
 
-          <SectionCard sectionRef={(el) => (sectionRefs.current.profile = el)} eyebrow={labels.profileSection} title={profileName} description={labels.profileIntro}>
+          <SectionCard sectionRef={(el) => (sectionRefs.current.profile = el)} eyebrow={labels.profileSection} title={profileName} description={labels.profileIntro} isActive={activeSection === 'profile'}>
             <div className="mt-5 grid gap-5">
               <InfoCard title={labels.avatar} description={labels.avatarHint}>
                 <label className="secondary-button inline-flex min-h-11 cursor-pointer rounded-[16px] px-4 text-sm">
@@ -201,14 +213,14 @@ function SettingsPanelContent({
             </div>
           </SectionCard>
 
-          <SectionCard sectionRef={(el) => (sectionRefs.current.appearance = el)} eyebrow={labels.appearanceSection} title={labels.appearanceSection} description={`${labels.language} / ${labels.theme}`}>
+          <SectionCard sectionRef={(el) => (sectionRefs.current.appearance = el)} eyebrow={labels.appearanceSection} title={labels.appearanceSection} description={`${labels.language} / ${labels.theme}`} isActive={activeSection === 'appearance'}>
             <div className="mt-5 grid gap-4">
               <InputCard><LanguageToggle value={nextLanguage} onChange={setNextLanguage} label={labels.language} labels={{ tr: labels.languageTurkish, en: labels.languageEnglish }} /></InputCard>
               <InputCard><ThemeToggle value={nextTheme} onChange={setNextTheme} labels={{ theme: labels.theme, dark: labels.dark, light: labels.light }} /></InputCard>
             </div>
           </SectionCard>
 
-          <SectionCard sectionRef={(el) => (sectionRefs.current.nacomPass = el)} eyebrow={passLabels.sectionTitle} title={passLabels.sectionTitle} description={passLabels.sectionDescription} className={surfaceClass}>
+          <SectionCard sectionRef={(el) => (sectionRefs.current.nacomPass = el)} eyebrow={passLabels.sectionTitle} title={passLabels.sectionTitle} description={passLabels.sectionDescription} className={surfaceClass} isActive={activeSection === 'nacomPass'}>
             <div className="mt-5 grid gap-4">
               <InfoCard title={passLabels.currentStatus} description={membershipLabel}>
                 <button type="button" onClick={onOpenNacomPass} className="secondary-button min-h-11 rounded-[16px] px-4 text-sm">{passLabels.openModal}</button>
@@ -234,7 +246,7 @@ function SettingsPanelContent({
             </div>
           </SectionCard>
 
-          <SectionCard sectionRef={(el) => (sectionRefs.current.identity = el)} eyebrow={labels.identitySection} title={labels.identitySection} description={labels.identityIntro}>
+          <SectionCard sectionRef={(el) => (sectionRefs.current.identity = el)} eyebrow={labels.identitySection} title={labels.identitySection} description={labels.identityIntro} isActive={activeSection === 'identity'}>
             <div className="mt-5 grid gap-4">
               <InputCard label={labels.email} hint={labels.emailHint}>
                 <p className="mb-3 text-sm font-semibold text-[color:var(--text-primary)]">{labels.currentEmail}: {currentEmail || labels.notSet}</p>
@@ -249,7 +261,7 @@ function SettingsPanelContent({
             </div>
           </SectionCard>
 
-          <SectionCard sectionRef={(el) => (sectionRefs.current.session = el)} eyebrow={sessionBadge} title={signOutLabel} description={signOutDescription}>
+          <SectionCard sectionRef={(el) => (sectionRefs.current.session = el)} eyebrow={sessionBadge} title={signOutLabel} description={signOutDescription} isActive={activeSection === 'session'}>
             <button type="button" onClick={onSignOut} className="secondary-button min-h-11 rounded-[16px] px-4 text-sm">{signOutLabel}</button>
           </SectionCard>
         </div>
@@ -259,7 +271,7 @@ function SettingsPanelContent({
 }
 
 function SectionCard({
-  children, eyebrow, title, description, sectionRef, className = '',
+  children, eyebrow, title, description, sectionRef, className = '', isActive = false,
 }: {
   children: ReactNode
   eyebrow: string
@@ -267,13 +279,17 @@ function SectionCard({
   description: string
   sectionRef: (element: HTMLElement | null) => void
   className?: string
+  isActive?: boolean
 }) {
   return (
-    <section ref={sectionRef} className={`premium-card rounded-[30px] p-5 sm:p-6 ${className}`}>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">{eyebrow}</p>
-      <h4 className="mt-3 text-xl font-semibold tracking-[-0.02em] text-[color:var(--text-primary)]">{title}</h4>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[color:var(--text-secondary)]">{description}</p>
-      {children}
+    <section ref={sectionRef} className={`premium-card settings-section-card relative overflow-hidden rounded-[32px] p-5 shadow-[var(--shadow-soft)] transition-all duration-200 ease-out sm:p-6 ${isActive ? 'border-[color:var(--border-strong)] shadow-[var(--shadow-accent)]' : ''} ${className}`}>
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.03),transparent_20%)]" />
+      <div className="relative">
+        <p className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${isActive ? 'text-[color:var(--accent)]' : 'text-[color:var(--text-muted)]'}`}>{eyebrow}</p>
+        <h4 className="mt-3 text-[1.35rem] font-semibold tracking-[-0.03em] text-[color:var(--text-primary)]">{title}</h4>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[color:var(--text-secondary)]">{description}</p>
+        {children}
+      </div>
     </section>
   )
 }
@@ -286,8 +302,8 @@ function InputCard({
   hint?: string
 }) {
   return (
-    <div className="rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] p-4">
-      {label ? <span className="mb-2 block text-sm font-medium text-[color:var(--text-secondary)]">{label}</span> : null}
+    <div className="rounded-[26px] border border-[color:var(--border-soft)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-muted)_82%,transparent),color-mix(in_srgb,var(--surface-elevated)_88%,transparent))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      {label ? <span className="mb-3 block text-[11px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">{label}</span> : null}
       {children}
       {hint ? <p className="mt-2 text-xs leading-6 text-[color:var(--text-muted)]">{hint}</p> : null}
     </div>
@@ -302,7 +318,7 @@ function InfoCard({
   children: ReactNode
 }) {
   return (
-    <div className="rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] p-4">
+    <div className="rounded-[26px] border border-[color:var(--border-soft)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface-muted)_82%,transparent),color-mix(in_srgb,var(--surface-elevated)_88%,transparent))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-[color:var(--text-primary)]">{title}</p>

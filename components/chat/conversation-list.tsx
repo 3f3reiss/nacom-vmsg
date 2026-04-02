@@ -38,8 +38,10 @@ export function ConversationList({
     )
   }
 
+  const rowButtonClass = 'conversation-row-button flex-1'
+
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {items.map((item) => {
         const isSelected = item.profile.id === selectedProfileId
         const preview =
@@ -53,19 +55,21 @@ export function ConversationList({
             key={item.profile.id}
             className={`sidebar-row ${isSelected ? 'sidebar-row-selected' : ''}`}
           >
-            <div className="relative flex items-start gap-3 px-3 py-2.5">
-              <Avatar
-                name={getProfileName(item.profile)}
-                src={avatarUrls[item.profile.id]}
-                size="sm"
-              />
+            <div className="conversation-row-shell flex items-start gap-3 px-3 py-2.5">
+              <div className="conversation-row-avatar">
+                <Avatar
+                  name={getProfileName(item.profile)}
+                  src={avatarUrls[item.profile.id]}
+                  size="sm"
+                />
+              </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-start gap-3">
                   <button
                     type="button"
                     onClick={() => onSelect(item.profile.id)}
-                    className="conversation-row-button flex-1"
+                    className={rowButtonClass}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -76,12 +80,12 @@ export function ConversationList({
                           size="md"
                           className="max-w-full"
                         />
-                        <p className="mt-0.5 truncate text-[11px] text-[color:var(--text-muted)]">
+                        <p className="conversation-row-handle mt-0.5 truncate text-[11px] text-[color:var(--text-muted)]">
                           @{item.profile.username}
                         </p>
                       </div>
 
-                      <div className="shrink-0 text-right">
+                      <div className="conversation-row-meta shrink-0 text-right">
                         <p className="conversation-row-time">
                           {item.lastMessage?.created_at
                             ? formatTime(item.lastMessage.created_at, language)

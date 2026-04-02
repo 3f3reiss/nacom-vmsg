@@ -119,6 +119,12 @@ export function ChatSidebar({
   const appGlowClass = getNacomPassAppGlowClass(currentMembership, currentPreferences)
   const selfSurfaceClass = `${getNacomPassSurfaceClass(currentMembership, currentPreferences)} ${getNacomPassGlowClass(currentMembership, currentPreferences)}`.trim()
   const selfFontClass = getNacomPassFontClass(currentMembership, currentPreferences)
+  const searchInputClass =
+    'input-field sidebar-search-input min-h-[3rem] rounded-[14px] border-transparent bg-[color:var(--surface-canvas)] px-4 text-[14px] shadow-none'
+  const sidebarRowClass = 'sidebar-row block w-full text-left'
+  const rowButtonClass =
+    'conversation-row-button flex w-full items-start gap-3 text-left'
+  const rowActionsClass = 'conversation-row-actions mt-3 flex flex-wrap gap-2 pl-[3.5rem]'
 
   return (
     <aside
@@ -133,10 +139,10 @@ export function ChatSidebar({
         <div className="relative z-10 mt-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">
+              <p className="sidebar-overline text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">
                 {labels.title}
               </p>
-              <p className="mt-2 max-w-[18rem] text-sm leading-6 text-[color:var(--text-secondary)]">
+              <p className="sidebar-lead-copy mt-2 max-w-[18rem] text-sm leading-6 text-[color:var(--text-secondary)]">
                 {labels.subtitle}
               </p>
             </div>
@@ -161,7 +167,7 @@ export function ChatSidebar({
                 value={searchValue}
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder={labels.searchPlaceholder}
-                className="input-field min-h-[3rem] rounded-[14px] border-transparent bg-[color:var(--surface-canvas)] px-4 text-[14px] shadow-none"
+                className={searchInputClass}
               />
             </label>
           </div>
@@ -177,21 +183,23 @@ export function ChatSidebar({
                 {requestItems.map((item) => (
                   <div
                     key={item.request.id}
-                    className={`sidebar-row block w-full text-left ${
+                    className={`${sidebarRowClass} ${
                       selectedProfileId === item.profile.id ? 'sidebar-row-selected' : ''
                     }`}
                   >
-                    <div className="relative px-3 py-3">
+                    <div className="conversation-row-shell px-3 py-3">
                       <button
                         type="button"
                         onClick={() => onSelectProfile(item.profile.id)}
-                        className="flex w-full items-start gap-3 text-left"
+                        className={rowButtonClass}
                       >
-                        <Avatar
-                          name={getProfileName(item.profile)}
-                          src={avatarUrls[item.profile.id]}
-                          size="sm"
-                        />
+                        <div className="conversation-row-avatar">
+                          <Avatar
+                            name={getProfileName(item.profile)}
+                            src={avatarUrls[item.profile.id]}
+                            size="sm"
+                          />
+                        </div>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-3">
@@ -203,11 +211,11 @@ export function ChatSidebar({
                                 size="md"
                                 className="max-w-full"
                               />
-                              <p className="mt-0.5 truncate text-[11px] text-[color:var(--text-muted)]">
+                              <p className="conversation-row-handle mt-0.5 truncate text-[11px] text-[color:var(--text-muted)]">
                                 @{item.profile.username}
                               </p>
                             </div>
-                            <span className="conversation-row-status conversation-row-status-open">
+                            <span className="conversation-row-status conversation-row-status-open conversation-row-status-request">
                               {item.direction === 'incoming'
                                 ? labels.requestIncoming
                                 : labels.requestOutgoing}
@@ -222,7 +230,7 @@ export function ChatSidebar({
                         </div>
                       </button>
 
-                      <div className="mt-3 flex flex-wrap gap-2 pl-[3.5rem]">
+                      <div className={rowActionsClass}>
                         {item.direction === 'incoming' ? (
                           <>
                             <button
@@ -310,7 +318,7 @@ export function ChatSidebar({
                 value={privateSearchValue}
                 onChange={(event) => onPrivateSearchChange(event.target.value)}
                 placeholder={labels.privateSearchPlaceholder}
-                className="input-field min-h-[3rem] flex-1 rounded-[14px] border-transparent bg-[color:var(--surface-canvas)] px-4 text-[14px] shadow-none"
+                className={`${searchInputClass} flex-1`}
               />
               <button
                 type="button"
@@ -328,21 +336,23 @@ export function ChatSidebar({
 
             {privateSearchResult ? (
               <div
-                className={`sidebar-row block w-full text-left ${
+                className={`${sidebarRowClass} ${
                   selectedProfileId === privateSearchResult.profile.id ? 'sidebar-row-selected' : ''
                 }`}
               >
-                <div className="relative px-3 py-3">
+                <div className="conversation-row-shell px-3 py-3">
                   <button
                     type="button"
                     onClick={() => onSelectProfile(privateSearchResult.profile.id)}
-                    className="flex w-full items-start gap-3 text-left"
+                    className={rowButtonClass}
                   >
-                    <Avatar
-                      name={getProfileName(privateSearchResult.profile)}
-                      src={avatarUrls[privateSearchResult.profile.id]}
-                      size="sm"
-                    />
+                    <div className="conversation-row-avatar">
+                      <Avatar
+                        name={getProfileName(privateSearchResult.profile)}
+                        src={avatarUrls[privateSearchResult.profile.id]}
+                        size="sm"
+                      />
+                    </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
@@ -354,11 +364,11 @@ export function ChatSidebar({
                             size="md"
                             className="max-w-full"
                           />
-                          <p className="mt-0.5 truncate text-[11px] text-[color:var(--text-muted)]">
+                          <p className="conversation-row-handle mt-0.5 truncate text-[11px] text-[color:var(--text-muted)]">
                             @{privateSearchResult.profile.username}
                           </p>
                         </div>
-                        <span className="conversation-row-status conversation-row-status-open">
+                        <span className="conversation-row-status conversation-row-status-open conversation-row-status-request">
                           {privateSearchResult.conversation
                             ? labels.existingConversation
                             : labels.privateSearchResult}
@@ -378,7 +388,7 @@ export function ChatSidebar({
                   </button>
 
                   {!privateSearchResult.conversation ? (
-                    <div className="mt-3 flex flex-wrap gap-2 pl-[3.5rem]">
+                    <div className={rowActionsClass}>
                       {privateSearchRequest &&
                       privateSearchRequest.target_id === currentProfile?.id ? (
                         <>
@@ -509,11 +519,11 @@ export function ChatSidebar({
 
 function SectionHeader({ title, count }: { title: string; count: number }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">
+    <div className="sidebar-section-header flex items-center justify-between gap-3">
+      <p className="sidebar-overline text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--text-muted)]">
         {title}
       </p>
-      <span className="rounded-full border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--text-secondary)]">
+      <span className="sidebar-section-count rounded-full border border-[color:var(--border-soft)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--text-secondary)]">
         {count}
       </span>
     </div>
@@ -531,7 +541,7 @@ function MetricBadge({
 }) {
   return (
     <div
-      className={`rounded-[14px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] text-right ${
+      className={`sidebar-metric-badge rounded-[14px] border border-[color:var(--border-soft)] text-right ${
         compact ? 'px-2 py-1.5' : 'px-2.5 py-2'
       }`}
     >
