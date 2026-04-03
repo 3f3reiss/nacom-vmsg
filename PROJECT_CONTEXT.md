@@ -1,3 +1,19 @@
+\## 2026 App Shell GÃ¼ncellemesi
+
+\- Sohbet kabuÄŸu daha belirgin bir navigation katmanÄ±na taÅŸÄ±ndÄ±.
+
+\- Sidebar alt profil bloÄŸu kaldÄ±rÄ±ldÄ±; ana odak konuÅŸmalar, favoriler, private search ve kilitli sohbet kÄ±sayollarÄ± oldu.
+
+\- Sol Ã¼st hamburger menÃ¼ ile `Profil`, `Ayarlar` ve `Nacom Pass` eriÅŸimi tek merkezde toplandÄ±.
+
+\- Desktop tarafÄ±nda chat alanÄ± kapalÄ± / welcome state ile baÅŸlayabiliyor; kiÅŸi seÃ§ildiÄŸinde aktif thread gÃ¶rÃ¼nÃ¼mÃ¼ aÃ§Ä±lÄ±yor.
+
+\- Aktif sohbet yeniden kapatÄ±lÄ±p kapalÄ± duruma dÃ¶nebiliyor.
+
+\- Kilitli sohbetler iÃ§in UI-only, oturum bazlÄ± parola modal akÄ±ÅŸÄ± eklendi.
+
+\- Bu locked chat akÄ±ÅŸÄ± kalÄ±cÄ± backend lock storage kullanmaz; gelecekte gerÃ§ek parola mantÄ±ÄŸÄ± baÄŸlanabilecek ÅŸekilde hazÄ±rlanmÄ±ÅŸtÄ±r.
+
 \# PROJECT\_CONTEXT.md
 
 
@@ -490,3 +506,21 @@
 
 &#x20; 5. Mobil/desktop ayrımını temizlemek
 
+## 2026 Locked Chats + Manual Favorites v2
+
+- `conversation_preferences` eklendi.
+- Her kullanıcı için konuşma bazında `is_favorite` ve `is_locked` tutulur.
+- Favoriler artık otomatik üretilmez; yalnızca kullanıcı tarafından manuel olarak işaretlenen sohbetler favorilere girer.
+- Kilitli sohbetler normal sohbet listesi ve normal favorilerden ayrılır.
+- Kilitli sohbetler tek tek sohbet parolasıyla değil, kullanıcıya ait tek bir ortak uygulama parolasıyla korunur.
+- Ortak parola `locked_chat_settings.password_hash` içinde hash olarak tutulur; düz metin parola saklanmaz.
+- Kilitli sohbet alanı oturum bazlı açılır; parola doğrulandıktan sonra yalnızca mevcut oturum için görünür olur.
+- Kilitli sohbetler parola girilmeden hiçbir giriş noktasından doğrudan açılamaz.
+- People / directory alanında kilitli kişiler gerçek kimlik detaylarıyla değil, korumalı placeholder olarak görünür.
+- `conversation_participants.cleared_at` eklendi.
+- `Clear chat` yalnızca mevcut kullanıcının sohbet görünümünü temizler; mesajları global olarak silmez ve diğer katılımcıları etkilemez.
+- `Delete chat` sohbeti mevcut kullanıcının sohbet listesinden kaldırır; kişi people / directory alanında görünür kalır.
+- Silinen bir direct conversation, people / directory üzerinden yeniden açılırsa mevcut konuşma yeniden etkinleştirilir.
+- Kilitli sohbetler yalnızca Premium ve Ultimate üyeliklerde kullanılabilir.
+- Üyelik Premium altına düşerse mevcut kilitli sohbetler için 1 günlük grace period uygulanır.
+- Grace bitince kullanıcıdan kilit korumasını kaldırma veya kilit ayarlarını tamamen temizleme kararı isteyen bloke bir çözüm modalı gösterilir.

@@ -4,16 +4,23 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Language,
+  NacomPassAppSurfaceEffect,
+  NacomPassFontStyle,
   NacomPassMembership,
   NacomPassPreferences,
+  NacomPassProfileBackgroundStyle,
   NacomPassTier,
 } from '../../lib/app-types'
 import { BrandMark } from '../ui/brand-mark'
 import {
+  NACOM_PASS_BACKGROUND_OPTIONS,
+  NACOM_PASS_EFFECT_OPTIONS,
+  NACOM_PASS_FONT_OPTIONS,
   getActiveNacomPassMembership,
   getNacomPassAppGlowClass,
   getNacomPassAppThemeClass,
   getNacomPassTierLabel,
+  getNacomPassTierRank,
 } from '../../lib/nacom-pass'
 
 type NacomPassModalProps = {
@@ -22,6 +29,7 @@ type NacomPassModalProps = {
   currentMembership: NacomPassMembership | null
   currentPreferences: NacomPassPreferences | null
   redeeming: boolean
+  savingPreferences: boolean
   labels: {
     title: string
     subtitle: string
@@ -33,14 +41,32 @@ type NacomPassModalProps = {
     redeeming: string
     close: string
     tiersTitle: string
+    openModal: string
+    sectionTitle: string
+    sectionDescription: string
+    manage: string
+    saveCustomizations: string
+    fontStyle: string
+    backgroundStyle: string
+    surfaceEffect: string
+    premiumLocked: string
+    ultimateLocked: string
     tierHighlights: {
       plus: readonly string[]
       premium: readonly string[]
       ultimate: readonly string[]
     }
+    fontOptions: Record<NacomPassFontStyle, string>
+    backgroundOptions: Record<NacomPassProfileBackgroundStyle, string>
+    effectOptions: Record<NacomPassAppSurfaceEffect, string>
   }
   onClose: () => void
   onRedeemCode: (code: string) => Promise<void>
+  onSavePreferences: (payload: {
+    fontStyle: NacomPassFontStyle
+    backgroundStyle: NacomPassProfileBackgroundStyle
+    surfaceEffect: NacomPassAppSurfaceEffect
+  }) => Promise<void>
 }
 
 const tierOrder: NacomPassTier[] = ['plus', 'premium', 'ultimate']
@@ -51,14 +77,44 @@ export function NacomPassModal({
   currentMembership,
   currentPreferences,
   redeeming,
+  savingPreferences,
   labels,
   onClose,
   onRedeemCode,
+  onSavePreferences,
 }: NacomPassModalProps) {
   const [code, setCode] = useState('')
+  const [fontStyle, setFontStyle] = useState<NacomPassFontStyle>(
+    () => currentPreferences?.font_style ?? 'default'
+  )
+  const [backgroundStyle, setBackgroundStyle] = useState<NacomPassProfileBackgroundStyle>(
+    () => currentPreferences?.profile_background_style ?? 'default'
+  )
+  const [surfaceEffect, setSurfaceEffect] = useState<NacomPassAppSurfaceEffect>(
+    () => currentPreferences?.app_surface_effect ?? 'default'
+  )
+
   const activeMembership = getActiveNacomPassMembership(currentMembership)
+  const activeRank = getNacomPassTierRank(activeMembership?.tier)
+  const membershipLabel = activeMembership
+    ? getNacomPassTierLabel(activeMembership.tier, language)
+    : labels.inactiveStatus
   const appThemeClass = getNacomPassAppThemeClass(currentMembership, currentPreferences)
   const appGlowClass = getNacomPassAppGlowClass(currentMembership, currentPreferences)
+  const hasPreferenceChanges =
+    fontStyle !== (currentPreferences?.font_style ?? 'default') ||
+    backgroundStyle !== (currentPreferences?.profile_background_style ?? 'default') ||
+    surfaceEffect !== (currentPreferences?.app_surface_effect ?? 'default')
+  const membershipManageTitle = language === 'tr' ? 'Üyelik yönetimi' : 'Membership management'
+  const membershipManageDescription =
+    language === 'tr'
+      ? 'Plan detaylarını görüntüle, avantajlarını incele ve üyelik işlemleri için hazırlanan alanları kullan.'
+      : 'Review your plan details, benefits, and the membership actions prepared for this area.'
+  const cancelMembershipLabel = language === 'tr' ? 'Üyeliği iptal et' : 'Cancel membership'
+  const cancelMembershipHint =
+    language === 'tr'
+      ? 'Bu alan şimdilik hazır durumda. İptal akışı daha sonra bağlanabilir.'
+      : 'This area is prepared for later. Cancellation flow can be connected in a future step.'
 
   return (
     <AnimatePresence>
@@ -123,11 +179,7 @@ export function NacomPassModal({
                         {labels.currentStatus}
                       </p>
                       <div className="mt-4 flex flex-wrap items-center gap-3">
-                        <span className="nacom-pass-tier-chip">
-                          {activeMembership
-                            ? getNacomPassTierLabel(activeMembership.tier, language)
-                            : labels.inactiveStatus}
-                        </span>
+                        <span className="nacom-pass-tier-chip">{membershipLabel}</span>
                         {activeMembership ? (
                           <span className="nacom-pass-verified inline-flex h-6 w-6 items-center justify-center rounded-full">
                             <svg
@@ -170,6 +222,161 @@ export function NacomPassModal({
                           </button>
                         </div>
                       </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-8 grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                  <div className="nacom-pass-modal-panel rounded-[30px] p-6 sm:p-7">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--text-muted)]">
+                      {membershipManageTitle}
+                    </p>
+                    <p className="mt-4 text-sm leading-7 text-[color:var(--text-secondary)]">
+                      {membershipManageDescription}
+                    </p>
+
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                      <div className="rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] p-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">
+                          {labels.currentStatus}
+                        </p>
+                        <p className="mt-3 text-base font-semibold text-[color:var(--text-primary)]">
+                          {activeMembership ? labels.currentStatus : labels.inactiveStatus}
+                        </p>
+                      </div>
+                      <div className="rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] p-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">
+                          {language === 'tr' ? 'Kademe' : 'Tier'}
+                        </p>
+                        <p className="mt-3 text-base font-semibold text-[color:var(--text-primary)]">
+                          {membershipLabel}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled
+                        className="secondary-button min-h-11 rounded-[16px] px-4 text-sm"
+                      >
+                        {labels.manage}
+                      </button>
+                      <button
+                        type="button"
+                        disabled
+                        className="secondary-button min-h-11 rounded-[16px] px-4 text-sm"
+                      >
+                        {cancelMembershipLabel}
+                      </button>
+                    </div>
+
+                    <p className="mt-4 rounded-[18px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] px-4 py-3 text-xs leading-6 text-[color:var(--text-muted)]">
+                      {cancelMembershipHint}
+                    </p>
+                  </div>
+
+                  <div className="nacom-pass-modal-panel rounded-[30px] p-6 sm:p-7">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--text-muted)]">
+                      {labels.sectionTitle}
+                    </p>
+                    <h3 className="mt-4 text-[1.5rem] font-semibold tracking-[-0.03em] text-[color:var(--text-primary)]">
+                      {labels.sectionDescription}
+                    </h3>
+
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                      <div className="rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] p-4">
+                        <span className="mb-3 block text-[11px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">
+                          {labels.fontStyle}
+                        </span>
+                        <select
+                          value={fontStyle}
+                          onChange={(event) =>
+                            setFontStyle(event.target.value as NacomPassFontStyle)
+                          }
+                          disabled={activeRank < 2}
+                          className="input-field"
+                        >
+                          {NACOM_PASS_FONT_OPTIONS.map((option) => (
+                            <option key={option} value={option}>
+                              {labels.fontOptions[option]}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="mt-2 text-xs leading-6 text-[color:var(--text-muted)]">
+                          {activeRank < 2 ? labels.premiumLocked : membershipLabel}
+                        </p>
+                      </div>
+
+                      <div className="rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] p-4">
+                        <span className="mb-3 block text-[11px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">
+                          {labels.backgroundStyle}
+                        </span>
+                        <select
+                          value={backgroundStyle}
+                          onChange={(event) =>
+                            setBackgroundStyle(event.target.value as NacomPassProfileBackgroundStyle)
+                          }
+                          disabled={activeRank < 2}
+                          className="input-field"
+                        >
+                          {NACOM_PASS_BACKGROUND_OPTIONS.filter(
+                            (option) => activeRank >= 3 || option !== 'rainbow'
+                          ).map((option) => (
+                            <option key={option} value={option}>
+                              {labels.backgroundOptions[option]}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="mt-2 text-xs leading-6 text-[color:var(--text-muted)]">
+                          {activeRank < 2
+                            ? labels.premiumLocked
+                            : activeRank < 3
+                              ? labels.ultimateLocked
+                              : membershipLabel}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 rounded-[24px] border border-[color:var(--border-soft)] bg-[color:var(--surface-muted)] p-4">
+                      <span className="mb-3 block text-[11px] font-semibold uppercase tracking-[0.24em] text-[color:var(--text-muted)]">
+                        {labels.surfaceEffect}
+                      </span>
+                      <select
+                        value={surfaceEffect}
+                        onChange={(event) =>
+                          setSurfaceEffect(event.target.value as NacomPassAppSurfaceEffect)
+                        }
+                        disabled={activeRank < 3}
+                        className="input-field"
+                      >
+                        {NACOM_PASS_EFFECT_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {labels.effectOptions[option]}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-2 text-xs leading-6 text-[color:var(--text-muted)]">
+                        {activeRank < 3 ? labels.ultimateLocked : membershipLabel}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void onSavePreferences({
+                            fontStyle,
+                            backgroundStyle,
+                            surfaceEffect,
+                          })
+                        }
+                        disabled={!hasPreferenceChanges || activeRank < 2 || savingPreferences}
+                        className="primary-button mt-4 min-h-11 rounded-[16px] px-4 text-sm"
+                      >
+                        {savingPreferences
+                          ? language === 'tr'
+                            ? 'Kaydediliyor...'
+                            : 'Saving...'
+                          : labels.saveCustomizations}
+                      </button>
                     </div>
                   </div>
                 </div>

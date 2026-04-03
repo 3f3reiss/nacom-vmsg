@@ -48,8 +48,22 @@ export type ConversationParticipant = {
   role: 'owner' | 'admin' | 'member'
   joined_at: string
   last_read_at: string | null
+  cleared_at: string | null
   archived_at: string | null
   left_at: string | null
+}
+
+export type ConversationPreference = {
+  conversation_id: string
+  user_id: string
+  is_favorite: boolean
+  is_locked: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type LockedChatPasswordState = {
+  has_password: boolean
 }
 
 export type ConversationMessage = {
@@ -105,6 +119,7 @@ export type NacomPassMembership = {
   revoked_at: string | null
   revoked_by: string | null
   revoke_reason: string | null
+  updated_at: string
 }
 
 export type NacomPassPreferences = {

@@ -608,6 +608,19 @@ a {
   box-shadow: var(--shadow-large);
 }
 
+.app-main-shell-open {
+  background:
+    radial-gradient(circle at 84% 14%, var(--nacom-pass-app-tint, transparent), transparent 30%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-panel) 96%, white) 0%, var(--surface-panel) 100%);
+}
+
+.app-main-shell-closed {
+  background:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 28%),
+    radial-gradient(circle at 84% 78%, var(--nacom-pass-app-highlight, transparent), transparent 26%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-strong) 98%, transparent) 0%, color-mix(in srgb, var(--surface-panel) 95%, transparent) 100%);
+}
+
 .app-main-shell::before {
   content: '';
   position: absolute;
@@ -629,6 +642,8 @@ a {
 
 .sidebar-shell {
   position: relative;
+  min-height: 0;
+  height: 100%;
 }
 
 .sidebar-shell::before {
@@ -644,8 +659,34 @@ a {
 
 .sidebar-top-shell {
   position: relative;
+  flex-shrink: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--border-soft) 92%, transparent);
   padding: 1.2rem 1.12rem 1rem;
+}
+
+.sidebar-content-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.sidebar-menu-button {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 24px rgba(2, 10, 22, 0.08);
+  transition:
+    transform 180ms ease-out,
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.sidebar-menu-button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--border-strong) 56%, var(--border-soft));
+  background: color-mix(in srgb, var(--surface-elevated) 96%, transparent);
+  color: var(--text-primary);
 }
 
 .sidebar-overline {
@@ -958,6 +999,105 @@ a {
 .sidebar-row-action:disabled {
   cursor: not-allowed;
   opacity: 0.7;
+}
+
+.sidebar-row-locked {
+  border-color: color-mix(in srgb, var(--border-strong) 38%, var(--border-soft));
+  background:
+    radial-gradient(circle at 84% 16%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 26%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-row) 82%, transparent), color-mix(in srgb, var(--surface-row) 60%, transparent));
+}
+
+.sidebar-locked-gate {
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 12%, transparent), transparent 28%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 94%, transparent), color-mix(in srgb, var(--surface-row) 88%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 14px 28px rgba(2, 10, 22, 0.08);
+  transition:
+    transform 180ms ease-out,
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    background 180ms ease-out;
+}
+
+.sidebar-locked-gate:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--border-strong) 48%, var(--border-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 32px rgba(2, 10, 22, 0.1);
+}
+
+.app-menu-sheet {
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 12%, transparent), transparent 28%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-strong) 98%, transparent), color-mix(in srgb, var(--surface-panel) 96%, transparent));
+  backdrop-filter: blur(24px);
+}
+
+.app-menu-profile-card,
+.app-menu-item,
+.chat-closed-shell,
+.locked-chat-modal-shell {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-panel) 92%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 34px rgba(2, 10, 22, 0.12);
+}
+
+.app-menu-item {
+  transition:
+    transform 180ms ease-out,
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.app-menu-item:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--border-strong) 56%, var(--border-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 22px 38px rgba(2, 10, 22, 0.14);
+}
+
+.chat-closed-shell {
+  background:
+    radial-gradient(circle at 16% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 26%),
+    radial-gradient(circle at 84% 72%, var(--nacom-pass-app-highlight, transparent), transparent 22%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-panel) 94%, transparent));
+}
+
+.chat-closed-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 14% 18%, rgba(125, 183, 255, 0.12), transparent 28%),
+    radial-gradient(circle at 78% 82%, rgba(125, 183, 255, 0.08), transparent 22%);
+}
+
+.chat-closed-card {
+  border: 1px solid color-mix(in srgb, var(--border-soft) 96%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-muted) 90%, transparent), color-mix(in srgb, var(--surface-elevated) 88%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.locked-chat-modal-shell {
+  max-height: min(90vh, 620px);
+  overflow-y: auto;
+  backdrop-filter: blur(22px);
+}
+
+.chat-header-close-button {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 24px rgba(2, 10, 22, 0.08);
+  backdrop-filter: blur(10px);
 }
 
 .sidebar-profile-shell {
