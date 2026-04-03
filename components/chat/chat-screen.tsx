@@ -207,6 +207,7 @@ export function ChatScreen() {
   const [nacomPassPreferences, setNacomPassPreferences] = useState<NacomPassPreferences[]>([])
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string | null>>({})
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null)
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const [searchValue, setSearchValue] = useState('')
   const [privateSearchValue, setPrivateSearchValue] = useState('')
   const [privateSearchResult, setPrivateSearchResult] =
@@ -796,6 +797,7 @@ export function ChatScreen() {
     if (!selectedProfile) return null
     return directConversationByProfile.get(selectedProfile.id) ?? null
   }, [directConversationByProfile, selectedProfile])
+  const hasActiveConversation = Boolean(selectedConversation?.id ?? activeConversationId)
   const selectedConversationPreference = useMemo(
     () =>
       selectedConversation ? conversationPreferenceMap.get(selectedConversation.id) ?? null : null,
@@ -1559,12 +1561,16 @@ export function ChatScreen() {
     ]
   )
 
-  const openThreadForProfile = useCallback((profileId: string) => {
-    setSelectedProfileId(profileId)
-    setComposerValue('')
-    setChatNotice(null)
-    setMobileView('thread')
-  }, [])
+  const openThreadForProfile = useCallback(
+    (profileId: string) => {
+      setSelectedProfileId(profileId)
+      setActiveConversationId(directConversationByProfile.get(profileId)?.id ?? null)
+      setComposerValue('')
+      setChatNotice(null)
+      setMobileView('thread')
+    },
+    [directConversationByProfile]
+  )
 
   const openOrRestoreConversationForProfile = useCallback(
     async (profileId: string) => {
@@ -1584,6 +1590,7 @@ export function ChatScreen() {
       }
 
       openThreadForProfile(profileId)
+      setActiveConversationId(conversationId)
     },
     [ensureDirectConversation, openThreadForProfile, profileMap, resolvedPrivateSearchResult]
   )
@@ -1979,6 +1986,9 @@ export function ChatScreen() {
     setSelectedProfileId((currentSelectedProfileId) =>
       currentSelectedProfileId === profileId ? null : currentSelectedProfileId
     )
+    setActiveConversationId((currentActiveConversationId) =>
+      currentActiveConversationId === conversationId ? null : currentActiveConversationId
+    )
     setComposerValue('')
     setMobileView('inbox')
     previousConversationIdRef.current = null
@@ -2035,6 +2045,7 @@ export function ChatScreen() {
 
   const handleCloseActiveChat = useCallback(() => {
     setSelectedProfileId(null)
+    setActiveConversationId(null)
     setComposerValue('')
     setChatNotice(null)
     setMobileView('inbox')
@@ -2466,7 +2477,7 @@ export function ChatScreen() {
     setIsSending(true)
     setChatNotice(null)
 
-    let conversationId = selectedConversation?.id ?? null
+    let conversationId = selectedConversation?.id ?? activeConversationId ?? null
 
     if (!conversationId) {
       conversationId = await ensureDirectConversation(selectedProfile)
@@ -2531,6 +2542,7 @@ export function ChatScreen() {
     composerValue,
     currentProfileId,
     ensureDirectConversation,
+    activeConversationId,
     getErrorMessage,
     isSending,
     markMessageDeliveryState,
@@ -3126,6 +3138,21 @@ export function ChatScreen() {
   }, [mobileView, selectedProfile])
 
   useEffect(() => {
+    if (!selectedProfile) {
+      setActiveConversationId(null)
+      return
+    }
+
+    if (selectedConversation?.id) {
+      setActiveConversationId((currentActiveConversationId) =>
+        currentActiveConversationId === selectedConversation.id
+          ? currentActiveConversationId
+          : selectedConversation.id
+      )
+    }
+  }, [selectedConversation?.id, selectedProfile])
+
+  useEffect(() => {
     if (
       selectedProfileId &&
       profileMap.has(selectedProfileId) &&
@@ -3431,7 +3458,7 @@ export function ChatScreen() {
                     preferences={selectedProfile ? nacomPassPreferencesMap.get(selectedProfile.id) ?? null : null}
                     appThemeClass={myAppThemeClass}
                     appGlowClass={myAppGlowClass}
-                    hasConversation={Boolean(selectedConversation)}
+                    hasConversation={hasActiveConversation}
                     labels={{
                       conversationWith: text.chat.conversationWith,
                       unknownPresence: text.chat.unknownPresence,
@@ -3459,7 +3486,7 @@ export function ChatScreen() {
                     lastMessageAt={lastMessage?.created_at ?? null}
                     allowConversationStart={Boolean(
                       selectedProfile &&
-                        !selectedConversation &&
+                        !hasActiveConversation &&
                         !selectedPendingRequest &&
                         pendingConversationProfileId !== selectedProfile.id
                     )}
@@ -3523,7 +3550,7 @@ export function ChatScreen() {
                             noMessages: text.chat.noMessages,
                             selectContact: text.chat.selectContact,
                             noConversationReady:
-                              selectedProfile && !selectedConversation && selectedPendingRequest
+                              selectedProfile && !hasActiveConversation && selectedPendingRequest
                                 ? text.chat.requestRequiredComposer
                                 : text.chat.noConversationReady,
                             loading: text.common.loading,
@@ -3531,9 +3558,11 @@ export function ChatScreen() {
                           }}
                           emptyState={emptyChatState}
                           isLoading={isLoading}
-                          isOpeningConversation={pendingConversationProfileId === selectedProfile?.id && !selectedConversation}
+                          isOpeningConversation={
+                            pendingConversationProfileId === selectedProfile?.id && !hasActiveConversation
+                          }
                           hasSelectedProfile={Boolean(selectedProfile)}
-                          hasConversation={Boolean(selectedConversation)}
+                          hasConversation={hasActiveConversation}
                           membershipsByUserId={membershipsByUserId}
                           messageStatuses={selectedOutgoingMessageStatuses}
                         />
@@ -3546,14 +3575,14 @@ export function ChatScreen() {
                         placeholder={
                           !selectedProfile
                             ? text.chat.selectContact
-                            : selectedConversation
+                            : hasActiveConversation
                               ? text.chat.composerPlaceholder
                               : selectedPendingRequest
                                 ? text.chat.requestRequiredComposer
                                 : text.chat.noConversationReady
                         }
                         hint={
-                          selectedConversation
+                          hasActiveConversation
                             ? text.chat.messageInputHint
                             : selectedPendingRequest?.target_id === currentProfileId
                               ? text.chat.requestIncomingHint
@@ -3563,8 +3592,8 @@ export function ChatScreen() {
                         }
                         disabled={
                           !selectedProfile ||
-                          !selectedConversation ||
-                          (pendingConversationProfileId === selectedProfile?.id && !selectedConversation)
+                          !hasActiveConversation ||
+                          (pendingConversationProfileId === selectedProfile?.id && !hasActiveConversation)
                         }
                         sending={isSending}
                         sendLabel={text.chat.send}
