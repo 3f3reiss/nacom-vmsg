@@ -2470,7 +2470,24 @@ export function ChatScreen() {
   const handleSendMessage = useCallback(async () => {
     const trimmedText = composerValue.trim()
 
+    console.debug('[ChatScreen] handleSendMessage invoked', {
+      selectedProfileId: selectedProfile?.id ?? null,
+      selectedConversationId: selectedConversation?.id ?? null,
+      activeConversationId,
+      hasText: Boolean(trimmedText),
+      isSending,
+    })
+
     if (!trimmedText || !user || !currentProfileId || isSending || !selectedProfile) {
+      console.debug('[ChatScreen] handleSendMessage blocked by guard', {
+        selectedProfileId: selectedProfile?.id ?? null,
+        selectedConversationId: selectedConversation?.id ?? null,
+        activeConversationId,
+        hasText: Boolean(trimmedText),
+        hasUser: Boolean(user),
+        hasCurrentProfileId: Boolean(currentProfileId),
+        isSending,
+      })
       return
     }
 
@@ -2479,14 +2496,40 @@ export function ChatScreen() {
 
     let conversationId = selectedConversation?.id ?? activeConversationId ?? null
 
+    console.debug('[ChatScreen] initial conversation resolution', {
+      selectedProfileId: selectedProfile.id,
+      selectedConversationId: selectedConversation?.id ?? null,
+      activeConversationId,
+      resolvedConversationId: conversationId,
+    })
+
     if (!conversationId) {
       conversationId = await ensureDirectConversation(selectedProfile)
 
       if (!conversationId) {
+        console.error('[ChatScreen] conversation resolution failed before send', {
+          selectedProfileId: selectedProfile.id,
+          selectedConversationId: selectedConversation?.id ?? null,
+          activeConversationId,
+          resolvedConversationId: null,
+        })
+        setChatNotice({
+          message: text.chat.conversationNotCreated,
+          tone: 'error',
+        })
         setIsSending(false)
         return
       }
+
+      setActiveConversationId(conversationId)
     }
+
+    console.debug('[ChatScreen] final conversation resolution', {
+      selectedProfileId: selectedProfile.id,
+      selectedConversationId: selectedConversation?.id ?? null,
+      activeConversationId,
+      resolvedConversationId: conversationId,
+    })
 
     const clientId =
       globalThis.crypto?.randomUUID?.() ??
@@ -2509,6 +2552,13 @@ export function ChatScreen() {
     setComposerValue('')
     addOptimisticMessage(optimisticMessage)
 
+    console.debug('[ChatScreen] inserting message payload', {
+      conversation_id: conversationId,
+      sender_id: currentProfileId,
+      content: trimmedText,
+      message_type: 'text',
+    })
+
     const { data: insertedMessageRow, error } = await supabase
       .from('conversation_messages')
       .insert({
@@ -2521,6 +2571,7 @@ export function ChatScreen() {
       .single()
 
     if (error) {
+      console.error('[ChatScreen] send message insert failed', error)
       markMessageDeliveryState(optimisticMessage.id, 'failed')
       setChatNotice({
         message: getErrorMessage(error, text.errors.generic),
@@ -2549,6 +2600,7 @@ export function ChatScreen() {
     mergeIncomingMessage,
     selectedConversation?.id,
     selectedProfile,
+    text.chat.conversationNotCreated,
     text.errors.generic,
     user,
   ])
@@ -3579,8 +3631,8 @@ export function ChatScreen() {
                         }
                         disabled={
                           !selectedProfile ||
-                          !hasActiveConversation ||
-                          (pendingConversationProfileId === selectedProfile?.id && !hasActiveConversation)
+                          Boolean(selectedPendingRequest) ||
+                          pendingConversationProfileId === selectedProfile?.id
                         }
                         sending={isSending}
                         sendLabel={text.chat.send}
