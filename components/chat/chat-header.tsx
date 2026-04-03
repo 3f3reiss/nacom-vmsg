@@ -27,13 +27,10 @@ type ChatHeaderProps = {
   appThemeClass?: string
   appGlowClass?: string
   hasConversation: boolean
-  isCreatingConversation: boolean
-  allowConversationStart: boolean
   lastMessageAt: string | null
   labels: {
     conversationWith: string
     unknownPresence: string
-    startConversation: string
     conversationReady: string
     conversationNotCreated: string
     conversationActions: string
@@ -51,7 +48,6 @@ type ChatHeaderProps = {
     backToInbox: string
     closeConversation: string
   }
-  onStartConversation: () => void
   onToggleFavoriteConversation?: () => void
   onToggleLockConversation?: () => void
   onClearConversation?: () => void
@@ -78,11 +74,8 @@ export function ChatHeader({
   appThemeClass = '',
   appGlowClass = '',
   hasConversation,
-  isCreatingConversation,
-  allowConversationStart,
   lastMessageAt,
   labels,
-  onStartConversation,
   onToggleFavoriteConversation,
   onToggleLockConversation,
   onClearConversation,
@@ -120,7 +113,6 @@ export function ChatHeader({
   const canOpenLockedChatsUpgrade =
     hasConversation && !canManageLockedChats && !isLockedConversation && Boolean(onOpenNacomPass)
   const canCloseConversation = Boolean(profile && onCloseConversation)
-  const canStartConversation = !hasConversation && Boolean(profile) && allowConversationStart
   const canOpenActionMenu =
     canFavoriteConversation ||
     canToggleLockConversation ||
@@ -228,7 +220,7 @@ export function ChatHeader({
           </div>
         </div>
 
-        {canOpenActionMenu || canCloseConversation || canStartConversation ? (
+        {canOpenActionMenu || canCloseConversation ? (
           <div className="flex shrink-0 items-center gap-2 self-start xl:self-center">
             {canCloseConversation ? (
               <button
@@ -349,16 +341,6 @@ export function ChatHeader({
               </div>
             ) : null}
 
-            {canStartConversation ? (
-              <button
-                type="button"
-                onClick={onStartConversation}
-                disabled={isCreatingConversation}
-                className="primary-button chat-header-start-button min-h-11 rounded-[16px] px-4 text-sm"
-              >
-                {isCreatingConversation ? '...' : labels.startConversation}
-              </button>
-            ) : null}
           </div>
         ) : null}
       </div>

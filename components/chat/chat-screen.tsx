@@ -3462,7 +3462,6 @@ export function ChatScreen() {
                     labels={{
                       conversationWith: text.chat.conversationWith,
                       unknownPresence: text.chat.unknownPresence,
-                      startConversation: text.chat.startConversation,
                       conversationReady: text.chat.conversationReady,
                       conversationNotCreated: text.chat.conversationNotCreated,
                       conversationActions: conversationActionsLabel,
@@ -3484,17 +3483,6 @@ export function ChatScreen() {
                       closeConversation: closeConversationLabel,
                     }}
                     lastMessageAt={lastMessage?.created_at ?? null}
-                    allowConversationStart={Boolean(
-                      selectedProfile &&
-                        !hasActiveConversation &&
-                        !selectedPendingRequest &&
-                        pendingConversationProfileId !== selectedProfile.id
-                    )}
-                    onStartConversation={
-                      selectedProfile
-                        ? () => void handleCreateChatRequest(selectedProfile.id)
-                        : () => {}
-                    }
                     onToggleFavoriteConversation={
                       selectedConversation
                         ? () => void handleToggleFavoriteConversation(selectedConversation.id)
@@ -3514,7 +3502,6 @@ export function ChatScreen() {
                     canManageLockedChats={myMembershipRank >= 2}
                     isClearingConversation={isClearingConversation}
                     isDeletingConversation={isDeletingConversation}
-                    isCreatingConversation={pendingConversationProfileId === selectedProfile?.id}
                     showMobileBackButton={isMobileThreadView}
                     onMobileBack={() => setMobileView('inbox')}
                   />
