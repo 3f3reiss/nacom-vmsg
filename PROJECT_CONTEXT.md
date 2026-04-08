@@ -506,6 +506,34 @@
 
 &#x20; 5. Mobil/desktop ayrımını temizlemek
 
+## 2026 Controlled Chat Rescue Reset (Core Stabilization)
+
+- Rescue mode flag added in `components/chat/chat-screen.tsx` to stabilize core messaging first.
+- Active chat state now resolves from one consistent model:
+  - selected profile
+  - direct conversation for that profile
+  - active conversation id fallback only when it belongs to that same profile
+  - pending request state for the selected profile
+- Sidebar search visibility no longer clears the selected thread.
+- Core chat behavior prioritized and verified:
+  - open existing conversation
+  - reopen archived conversation via direct restore/create path
+  - create direct conversation when needed
+  - send message using existing optimistic + realtime reconciliation flow
+
+### Temporary Rescue-Mode Disables (Reversible)
+
+- Locked chats UI and modal flows are hidden/disabled.
+- Manual favorites interactions are hidden/disabled.
+- Shared lock password and downgrade modal flows are disabled.
+- Header advanced chat actions (favorite/lock/clear/delete) are disabled.
+- Composer request gating is relaxed to reduce dead-end states.
+
+### Safety Scope
+
+- Auth, Google login callback flow, Supabase core setup, and realtime core architecture were not rebuilt.
+- No database schema or migration changes were introduced in this rescue pass.
+
 ## 2026 Locked Chats + Manual Favorites v2
 
 - `conversation_preferences` eklendi.

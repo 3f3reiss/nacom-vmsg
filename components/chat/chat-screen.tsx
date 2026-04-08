@@ -83,6 +83,8 @@ type SettingsSectionView = 'profile' | 'appearance' | 'identity' | 'session'
 type LockedChatsAvailabilityState = 'available' | 'grace' | 'expired'
 
 const MESSAGE_RECONCILIATION_WINDOW_MS = 15_000
+const CHAT_RESCUE_MODE = true
+const CHAT_RESCUE_DISABLE_ADVANCED_FEATURES = CHAT_RESCUE_MODE
 
 function parseConversationMessage(row: unknown): ConversationMessage | null {
   if (!row || typeof row !== 'object') {
@@ -625,25 +627,6 @@ export function ChatScreen() {
     }
   }, [directConversationByProfile, findPendingRequestForProfile, privateSearchResult])
 
-  const privateSearchItem = useMemo<SidebarItem | null>(() => {
-    if (!resolvedPrivateSearchResult) return null
-
-    const conversation =
-      resolvedPrivateSearchResult.conversation ??
-      directConversationByProfile.get(resolvedPrivateSearchResult.profile.id) ??
-      null
-
-    const lastMessage = conversation
-      ? (visibleMessagesByConversation.get(conversation.id) ?? []).slice(-1)[0] ?? null
-      : null
-
-    return {
-      profile: resolvedPrivateSearchResult.profile,
-      conversation,
-      lastMessage,
-    }
-  }, [directConversationByProfile, resolvedPrivateSearchResult, visibleMessagesByConversation])
-
   const sortSidebarItems = useCallback(
     (left: SidebarItem, right: SidebarItem) => {
       const leftTime = left.lastMessage?.created_at ?? left.profile.last_seen_at ?? ''
@@ -667,20 +650,24 @@ export function ChatScreen() {
   )
   const favoriteConversationIdSet = useMemo(
     () =>
-      new Set(
-        conversationPreferences
-          .filter((preference) => preference.is_favorite)
-          .map((preference) => preference.conversation_id)
-      ),
+      CHAT_RESCUE_DISABLE_ADVANCED_FEATURES
+        ? new Set<string>()
+        : new Set(
+            conversationPreferences
+              .filter((preference) => preference.is_favorite)
+              .map((preference) => preference.conversation_id)
+          ),
     [conversationPreferences]
   )
   const lockedConversationIdSet = useMemo(
     () =>
-      new Set(
-        conversationPreferences
-          .filter((preference) => preference.is_locked)
-          .map((preference) => preference.conversation_id)
-      ),
+      CHAT_RESCUE_DISABLE_ADVANCED_FEATURES
+        ? new Set<string>()
+        : new Set(
+            conversationPreferences
+              .filter((preference) => preference.is_locked)
+              .map((preference) => preference.conversation_id)
+          ),
     [conversationPreferences]
   )
   const lockedProfileIdSet = useMemo(
@@ -762,63 +749,54 @@ export function ChatScreen() {
     [isLockedSectionUnlocked, lockedConversationItems, matchesSearch]
   )
 
-  const visibleItems = useMemo(
-    () => [
-      ...filteredDirectoryItems,
-      ...(privateSearchItem ? [privateSearchItem] : []),
-    ],
-    [filteredDirectoryItems, privateSearchItem]
+  const selectedProfile = useMemo(
+    () => (selectedProfileId ? profileMap.get(selectedProfileId) ?? null : null),
+    [profileMap, selectedProfileId]
   )
+  const directProfileIdByConversationId = useMemo(() => {
+    const map = new Map<string, string>()
 
-  const selectableProfileIds = useMemo(() => {
-    const ids = new Set(visibleItems.map((item) => item.profile.id))
-
-    for (const item of pendingRequestItems) {
-      ids.add(item.profile.id)
+    for (const [profileId, conversation] of directConversationByProfile.entries()) {
+      map.set(conversation.id, profileId)
     }
 
-    return ids
-  }, [pendingRequestItems, visibleItems])
-
-  const selectedProfile = useMemo(() => {
-    if (selectedProfileId && (!hasActiveSearch || selectableProfileIds.has(selectedProfileId))) {
-      return profileMap.get(selectedProfileId) ?? null
-    }
-
-    return null
-  }, [
-    hasActiveSearch,
-    profileMap,
-    selectedProfileId,
-    selectableProfileIds,
-  ])
-
-  const selectedConversation = useMemo(() => {
-    if (!selectedProfile) return null
-    return directConversationByProfile.get(selectedProfile.id) ?? null
-  }, [directConversationByProfile, selectedProfile])
-  const resolvedConversationId = useMemo(() => {
-    if (selectedConversation?.id) {
-      return selectedConversation.id
-    }
-
+    return map
+  }, [directConversationByProfile])
+  const resolvedConversationModel = useMemo(() => {
     if (!selectedProfile) {
-      return null
+      return {
+        profile: null,
+        conversation: null,
+        conversationId: null,
+        pendingRequest: null,
+      }
     }
 
-    return activeConversationId
-  }, [activeConversationId, selectedConversation?.id, selectedProfile])
-  const resolvedConversation = useMemo(() => {
-    if (selectedConversation) {
-      return selectedConversation
-    }
+    const directConversation = directConversationByProfile.get(selectedProfile.id) ?? null
+    const activeConversationForSelectedProfile =
+      activeConversationId &&
+      directProfileIdByConversationId.get(activeConversationId) === selectedProfile.id
+        ? conversations.find((conversation) => conversation.id === activeConversationId) ?? null
+        : null
+    const conversation = directConversation ?? activeConversationForSelectedProfile
 
-    if (!resolvedConversationId) {
-      return null
+    return {
+      profile: selectedProfile,
+      conversation,
+      conversationId: conversation?.id ?? null,
+      pendingRequest: findPendingRequestForProfile(selectedProfile.id) ?? null,
     }
-
-    return conversations.find((conversation) => conversation.id === resolvedConversationId) ?? null
-  }, [conversations, resolvedConversationId, selectedConversation])
+  }, [
+    activeConversationId,
+    conversations,
+    directConversationByProfile,
+    directProfileIdByConversationId,
+    findPendingRequestForProfile,
+    selectedProfile,
+  ])
+  const selectedConversation = resolvedConversationModel.conversation
+  const resolvedConversation = resolvedConversationModel.conversation
+  const resolvedConversationId = resolvedConversationModel.conversationId
   const hasResolvedConversation = Boolean(resolvedConversationId)
   const hasActiveConversation = hasResolvedConversation
   const selectedConversationPreference = useMemo(
@@ -829,6 +807,10 @@ export function ChatScreen() {
   const selectedConversationIsFavorite = Boolean(selectedConversationPreference?.is_favorite)
   const selectedConversationIsLocked = Boolean(selectedConversationPreference?.is_locked)
   const lockedChatsAvailabilityState = useMemo<LockedChatsAvailabilityState>(() => {
+    if (CHAT_RESCUE_DISABLE_ADVANCED_FEATURES) {
+      return 'available'
+    }
+
     if (lockedConversationItems.length === 0 || myMembershipRank >= 2) {
       return 'available'
     }
@@ -843,10 +825,7 @@ export function ChatScreen() {
     return Date.now() < graceDeadline ? 'grace' : 'expired'
   }, [lockedConversationItems.length, myMembershipRank, myNacomPassMembership?.updated_at])
 
-  const selectedPendingRequest = useMemo(
-    () => (selectedProfile ? findPendingRequestForProfile(selectedProfile.id) : null),
-    [findPendingRequestForProfile, selectedProfile]
-  )
+  const selectedPendingRequest = resolvedConversationModel.pendingRequest
 
   const selectedMessages = useMemo(() => {
     if (!resolvedConversationId) return []
@@ -1585,9 +1564,11 @@ export function ChatScreen() {
   )
 
   const openThreadForProfile = useCallback(
-    (profileId: string) => {
+    (profileId: string, conversationId?: string | null) => {
       setSelectedProfileId(profileId)
-      setActiveConversationId(directConversationByProfile.get(profileId)?.id ?? null)
+      setActiveConversationId(
+        conversationId ?? directConversationByProfile.get(profileId)?.id ?? null
+      )
       setComposerValue('')
       setChatNotice(null)
       setMobileView('thread')
@@ -1612,8 +1593,7 @@ export function ChatScreen() {
         return
       }
 
-      openThreadForProfile(profileId)
-      setActiveConversationId(conversationId)
+      openThreadForProfile(profileId, conversationId)
     },
     [ensureDirectConversation, openThreadForProfile, profileMap, resolvedPrivateSearchResult]
   )
@@ -2135,7 +2115,11 @@ export function ChatScreen() {
       void (async () => {
         const conversation = directConversationByProfile.get(profileId) ?? null
 
-        if (conversation && lockedConversationIdSet.has(conversation.id)) {
+        if (
+          !CHAT_RESCUE_DISABLE_ADVANCED_FEATURES &&
+          conversation &&
+          lockedConversationIdSet.has(conversation.id)
+        ) {
           if (lockedChatsAvailabilityState !== 'available' || !isLockedSectionUnlocked) {
             handleRequestLockedAccess(profileId)
             return
@@ -2165,13 +2149,6 @@ export function ChatScreen() {
       openThreadForProfile,
       reusableRelationshipProfileIdSet,
     ]
-  )
-
-  const handleOpenLockedChat = useCallback(
-    (profileId: string | null = null) => {
-      handleRequestLockedAccess(profileId)
-    },
-    [handleRequestLockedAccess]
   )
 
   const handleUnlockLockedChat = useCallback(async () => {
@@ -2537,7 +2514,7 @@ export function ChatScreen() {
       return
     }
 
-    if (selectedPendingRequest) {
+    if (selectedPendingRequest && !CHAT_RESCUE_MODE) {
       console.debug('[ChatScreen] handleSendMessage blocked: pending request state', {
         selectedProfileId: selectedProfile.id,
         selectedConversationId: selectedConversation?.id ?? null,
@@ -3386,23 +3363,14 @@ export function ChatScreen() {
   }, [selectedConversation?.id, selectedProfile])
 
   useEffect(() => {
-    if (
-      selectedProfileId &&
-      profileMap.has(selectedProfileId) &&
-      (!hasActiveSearch || selectableProfileIds.has(selectedProfileId))
-    ) {
+    if (!selectedProfileId) {
       return
     }
 
-    if (selectedProfileId !== null) {
+    if (!profileMap.has(selectedProfileId)) {
       setSelectedProfileId(null)
     }
-  }, [
-    hasActiveSearch,
-    profileMap,
-    selectedProfileId,
-    selectableProfileIds,
-  ])
+  }, [profileMap, selectedProfileId])
 
   useEffect(() => {
     if (
@@ -3516,6 +3484,8 @@ export function ChatScreen() {
     selectedMessages,
   ])
 
+  const advancedChatActionsEnabled = !CHAT_RESCUE_DISABLE_ADVANCED_FEATURES
+
   return (
     <main className="h-[100dvh] min-h-[100dvh] overflow-hidden px-1.5 py-1.5 sm:px-2 sm:py-2 lg:px-2.5 lg:py-2.5 xl:px-3 xl:py-3">
       <ToastStack items={toasts} />
@@ -3545,7 +3515,7 @@ export function ChatScreen() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {isLockedChatAccessModalOpen ? (
+        {!CHAT_RESCUE_DISABLE_ADVANCED_FEATURES && isLockedChatAccessModalOpen ? (
           <LockedChatModal
             key="locked-chat-modal"
             language={language}
@@ -3569,7 +3539,10 @@ export function ChatScreen() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {lockedChatsAvailabilityState === 'expired' && lockedConversationItems.length > 0 && !isLoading ? (
+        {!CHAT_RESCUE_DISABLE_ADVANCED_FEATURES &&
+        lockedChatsAvailabilityState === 'expired' &&
+        lockedConversationItems.length > 0 &&
+        !isLoading ? (
           <LockedChatsDowngradeModal
             key="locked-chats-downgrade-modal"
             language={language}
@@ -3630,23 +3603,31 @@ export function ChatScreen() {
               directoryItems={filteredDirectoryItems}
               requestItems={pendingRequestItems}
               conversationItems={sidebarConversationItems}
-              favoriteItems={favoriteItems}
-              lockedItems={filteredLockedConversationItems}
-              favoriteConversationIds={Array.from(favoriteConversationIdSet)}
+              favoriteItems={advancedChatActionsEnabled ? favoriteItems : []}
+              lockedItems={advancedChatActionsEnabled ? filteredLockedConversationItems : []}
+              favoriteConversationIds={
+                advancedChatActionsEnabled ? Array.from(favoriteConversationIdSet) : []
+              }
               favoriteActionConversationId={favoriteActionConversationId}
-              lockedItemsCount={lockedConversationItems.length}
-              lockedProfileIds={Array.from(lockedProfileIdSet)}
+              lockedItemsCount={advancedChatActionsEnabled ? lockedConversationItems.length : 0}
+              lockedProfileIds={advancedChatActionsEnabled ? Array.from(lockedProfileIdSet) : []}
               reopenableProfileIds={Array.from(reusableRelationshipProfileIdSet)}
-              isLockedSectionUnlocked={isLockedSectionUnlocked}
-              lockedChatPasswordConfigured={lockedChatPasswordConfigured}
+              isLockedSectionUnlocked={
+                advancedChatActionsEnabled ? isLockedSectionUnlocked : false
+              }
+              lockedChatPasswordConfigured={
+                advancedChatActionsEnabled ? lockedChatPasswordConfigured : false
+              }
               selectedProfileId={selectedProfileId}
               searchValue={searchValue}
               onSearchChange={setSearchValue}
               onSelectProfile={handleSelectProfile}
-              onOpenLockedProfile={handleOpenLockedChat}
-              onOpenLockedSection={() => handleOpenLockedChat(null)}
-              onToggleFavoriteConversation={(conversationId) =>
-                void handleToggleFavoriteConversation(conversationId)
+              onOpenLockedProfile={handleSelectProfile}
+              onOpenLockedSection={() => setIsAppMenuOpen(true)}
+              onToggleFavoriteConversation={
+                advancedChatActionsEnabled
+                  ? (conversationId) => void handleToggleFavoriteConversation(conversationId)
+                  : undefined
               }
               onSendChatRequest={(profileId) => void handleCreateChatRequest(profileId)}
               onAcceptRequest={(requestId) => void handleRespondToRequest(requestId, 'accepted')}
@@ -3654,6 +3635,7 @@ export function ChatScreen() {
               onCancelRequest={(requestId) => void handleCancelChatRequest(requestId)}
               onOpenMenu={() => setIsAppMenuOpen(true)}
               onOpenLockedChatsInfo={handleOpenNacomPassPanel}
+              showAdvancedSections={advancedChatActionsEnabled}
               avatarUrls={avatarUrls}
               membershipsByUserId={membershipsByUserId}
               summary={{
@@ -3718,24 +3700,44 @@ export function ChatScreen() {
                     }}
                     lastMessageAt={lastMessage?.created_at ?? null}
                     onToggleFavoriteConversation={
-                      resolvedConversationId
+                      advancedChatActionsEnabled && resolvedConversationId
                         ? () => void handleToggleFavoriteConversation(resolvedConversationId)
                         : undefined
                     }
-                    onToggleLockConversation={resolvedConversationId ? () => void handleToggleConversationLock() : undefined}
-                    onClearConversation={resolvedConversationId ? () => void handleClearConversation() : undefined}
-                    onDeleteConversation={() => void handleDeleteConversation()}
+                    onToggleLockConversation={
+                      advancedChatActionsEnabled && resolvedConversationId
+                        ? () => void handleToggleConversationLock()
+                        : undefined
+                    }
+                    onClearConversation={
+                      advancedChatActionsEnabled && resolvedConversationId
+                        ? () => void handleClearConversation()
+                        : undefined
+                    }
+                    onDeleteConversation={
+                      advancedChatActionsEnabled
+                        ? () => void handleDeleteConversation()
+                        : undefined
+                    }
                     onOpenNacomPass={handleOpenNacomPassPanel}
                     onCloseConversation={handleCloseActiveChat}
-                    isFavoriteConversation={selectedConversationIsFavorite}
+                    isFavoriteConversation={
+                      advancedChatActionsEnabled ? selectedConversationIsFavorite : false
+                    }
                     isFavoriteConversationPending={
+                      advancedChatActionsEnabled &&
                       resolvedConversationId === favoriteActionConversationId
                     }
-                    isLockedConversation={selectedConversationIsLocked}
-                    isLockConversationPending={resolvedConversationId === lockActionConversationId}
-                    canManageLockedChats={myMembershipRank >= 2}
-                    isClearingConversation={isClearingConversation}
-                    isDeletingConversation={isDeletingConversation}
+                    isLockedConversation={
+                      advancedChatActionsEnabled ? selectedConversationIsLocked : false
+                    }
+                    isLockConversationPending={
+                      advancedChatActionsEnabled &&
+                      resolvedConversationId === lockActionConversationId
+                    }
+                    canManageLockedChats={advancedChatActionsEnabled && myMembershipRank >= 2}
+                    isClearingConversation={advancedChatActionsEnabled && isClearingConversation}
+                    isDeletingConversation={advancedChatActionsEnabled && isDeletingConversation}
                     showMobileBackButton={isMobileThreadView}
                     onMobileBack={() => setMobileView('inbox')}
                   />
@@ -3771,7 +3773,10 @@ export function ChatScreen() {
                             noMessages: text.chat.noMessages,
                             selectContact: text.chat.selectContact,
                             noConversationReady:
-                              selectedProfile && !hasActiveConversation && selectedPendingRequest
+                              !CHAT_RESCUE_MODE &&
+                              selectedProfile &&
+                              !hasActiveConversation &&
+                              selectedPendingRequest
                                 ? text.chat.requestRequiredComposer
                                 : text.chat.noConversationReady,
                             loading: text.common.loading,
@@ -3798,16 +3803,17 @@ export function ChatScreen() {
                             ? text.chat.selectContact
                             : hasActiveConversation
                               ? text.chat.composerPlaceholder
-                              : selectedPendingRequest
+                              : selectedPendingRequest && !CHAT_RESCUE_MODE
                                 ? text.chat.requestRequiredComposer
                                 : text.chat.noConversationReady
                         }
                         hint={
                           hasActiveConversation
                             ? text.chat.messageInputHint
-                            : selectedPendingRequest?.target_id === currentProfileId
+                            : !CHAT_RESCUE_MODE &&
+                                selectedPendingRequest?.target_id === currentProfileId
                               ? text.chat.requestIncomingHint
-                              : selectedPendingRequest
+                              : selectedPendingRequest && !CHAT_RESCUE_MODE
                                 ? text.chat.requestRequiredComposer
                                 : text.chat.noConversationReady
                         }
@@ -3815,7 +3821,7 @@ export function ChatScreen() {
                           !selectedProfile ||
                           !user ||
                           !currentProfileId ||
-                          Boolean(selectedPendingRequest) ||
+                          (Boolean(selectedPendingRequest) && !CHAT_RESCUE_MODE) ||
                           pendingConversationProfileId === selectedProfile?.id
                         }
                         sending={isSending}
@@ -3853,7 +3859,7 @@ export function ChatScreen() {
                     welcomeName={welcomeName}
                     favoritesCount={favoriteItems.length}
                     conversationCount={filteredConversationItems.length}
-                    lockedEnabled={myMembershipRank >= 2}
+                    lockedEnabled={advancedChatActionsEnabled && myMembershipRank >= 2}
                     onOpenMenu={() => setIsAppMenuOpen(true)}
                     onOpenNacomPass={handleOpenNacomPassPanel}
                   />
@@ -3894,9 +3900,9 @@ export function ChatScreen() {
         saving={isSavingProfile}
         identityLoading={isIdentityLoading}
         uploadLoading={isUploadingAvatar}
-        canManageLockedChats={myMembershipRank >= 2}
+        canManageLockedChats={advancedChatActionsEnabled && myMembershipRank >= 2}
         lockedChatPasswordConfigured={lockedChatPasswordConfigured}
-        lockedChatPasswordSaving={isSavingLockedChatPassword}
+        lockedChatPasswordSaving={advancedChatActionsEnabled && isSavingLockedChatPassword}
         lockedChatsAvailabilityState={lockedChatsAvailabilityState}
         onClose={() => setIsSettingsOpen(false)}
         onOpenNacomPass={handleOpenNacomPassPanel}

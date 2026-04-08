@@ -71,13 +71,14 @@ type ChatSidebarProps = {
   onSelectProfile: (profileId: string) => void
   onOpenLockedProfile: (profileId: string) => void
   onOpenLockedSection: () => void
-  onToggleFavoriteConversation: (conversationId: string) => void
+  onToggleFavoriteConversation?: (conversationId: string) => void
   onSendChatRequest: (profileId: string) => void
   onAcceptRequest: (requestId: string) => void
   onRejectRequest: (requestId: string) => void
   onCancelRequest: (requestId: string) => void
   onOpenMenu: () => void
   onOpenLockedChatsInfo: () => void
+  showAdvancedSections?: boolean
   avatarUrls: Record<string, string | null>
   membershipsByUserId: Record<string, NacomPassMembership | null>
   summary: {
@@ -124,6 +125,7 @@ export function ChatSidebar({
   onCancelRequest,
   onOpenMenu,
   onOpenLockedChatsInfo,
+  showAdvancedSections = true,
   avatarUrls,
   membershipsByUserId,
   summary,
@@ -429,28 +431,30 @@ export function ChatSidebar({
           </div>
         </section>
 
-        <section className="sidebar-section px-1">
-          <SectionHeader title={labels.favoritesLabel} count={favoriteItems.length} />
-          <p className="sidebar-section-copy mt-2 px-1 text-xs leading-6 text-[color:var(--text-secondary)]">
-            {favoritesSectionHint}
-          </p>
-          <div className="mt-3">
-            <ConversationList
-              language={language}
-              items={favoriteItems}
-              selectedProfileId={selectedProfileId}
-              emptyLabel={labels.favoritesEmpty}
-              openLabel={labels.existingConversation}
-              newLabel={labels.existingConversation}
-              onSelect={onSelectProfile}
-              avatarUrls={avatarUrls}
-              membershipsByUserId={membershipsByUserId}
-              favoriteConversationIds={favoriteConversationIds}
-              onToggleFavorite={onToggleFavoriteConversation}
-              favoriteActionConversationId={favoriteActionConversationId}
-            />
-          </div>
-        </section>
+        {showAdvancedSections ? (
+          <section className="sidebar-section px-1">
+            <SectionHeader title={labels.favoritesLabel} count={favoriteItems.length} />
+            <p className="sidebar-section-copy mt-2 px-1 text-xs leading-6 text-[color:var(--text-secondary)]">
+              {favoritesSectionHint}
+            </p>
+            <div className="mt-3">
+              <ConversationList
+                language={language}
+                items={favoriteItems}
+                selectedProfileId={selectedProfileId}
+                emptyLabel={labels.favoritesEmpty}
+                openLabel={labels.existingConversation}
+                newLabel={labels.existingConversation}
+                onSelect={onSelectProfile}
+                avatarUrls={avatarUrls}
+                membershipsByUserId={membershipsByUserId}
+                favoriteConversationIds={favoriteConversationIds}
+                onToggleFavorite={onToggleFavoriteConversation}
+                favoriteActionConversationId={favoriteActionConversationId}
+              />
+            </div>
+          </section>
+        ) : null}
 
         <section className="sidebar-section px-1">
           <SectionHeader title={labels.requestsTitle} count={summary.requests} />
@@ -581,80 +585,82 @@ export function ChatSidebar({
               avatarUrls={avatarUrls}
               membershipsByUserId={membershipsByUserId}
               favoriteConversationIds={favoriteConversationIds}
-              onToggleFavorite={onToggleFavoriteConversation}
+              onToggleFavorite={showAdvancedSections ? onToggleFavoriteConversation : undefined}
               favoriteActionConversationId={favoriteActionConversationId}
             />
           </div>
         </section>
 
-        <section className="sidebar-section px-1">
-          <SectionHeader title={lockedChatsTitle} count={canUseLockedChats ? lockedItemsCount : 0} />
-          <p className="sidebar-section-copy mt-2 px-1 text-xs leading-6 text-[color:var(--text-secondary)]">
-            {lockedChatsHint}
-          </p>
-          <div className="mt-3">
-            {canUseLockedChats ? (
-              lockedItemsCount > 0 ? (
-                isLockedSectionUnlocked ? (
-                  <ConversationList
-                    language={language}
-                    items={lockedItems}
-                    selectedProfileId={selectedProfileId}
-                    emptyLabel={lockedChatsEmpty}
-                    openLabel={lockedChatUnlocked}
-                    newLabel={lockedChatUnlocked}
-                    onSelect={onSelectProfile}
-                    avatarUrls={avatarUrls}
-                    membershipsByUserId={membershipsByUserId}
-                    favoriteConversationIds={favoriteConversationIds}
-                    onToggleFavorite={onToggleFavoriteConversation}
-                    favoriteActionConversationId={favoriteActionConversationId}
-                  />
+        {showAdvancedSections ? (
+          <section className="sidebar-section px-1">
+            <SectionHeader title={lockedChatsTitle} count={canUseLockedChats ? lockedItemsCount : 0} />
+            <p className="sidebar-section-copy mt-2 px-1 text-xs leading-6 text-[color:var(--text-secondary)]">
+              {lockedChatsHint}
+            </p>
+            <div className="mt-3">
+              {canUseLockedChats ? (
+                lockedItemsCount > 0 ? (
+                  isLockedSectionUnlocked ? (
+                    <ConversationList
+                      language={language}
+                      items={lockedItems}
+                      selectedProfileId={selectedProfileId}
+                      emptyLabel={lockedChatsEmpty}
+                      openLabel={lockedChatUnlocked}
+                      newLabel={lockedChatUnlocked}
+                      onSelect={onSelectProfile}
+                      avatarUrls={avatarUrls}
+                      membershipsByUserId={membershipsByUserId}
+                      favoriteConversationIds={favoriteConversationIds}
+                      onToggleFavorite={onToggleFavoriteConversation}
+                      favoriteActionConversationId={favoriteActionConversationId}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onOpenLockedSection}
+                      className="sidebar-locked-gate w-full rounded-[20px] border border-[color:var(--border-soft)] px-4 py-4 text-left"
+                    >
+                      <p className="text-sm font-semibold text-[color:var(--text-primary)]">
+                        {lockedShellTitle}
+                      </p>
+                      <p className="mt-2 text-xs leading-6 text-[color:var(--text-secondary)]">
+                        {lockedShellDescription}
+                      </p>
+                      <div className="mt-4 flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--text-muted)]">
+                          {lockedItemsCount}
+                        </span>
+                        <span className="conversation-row-status conversation-row-status-request">
+                          {lockedChatPasswordConfigured
+                            ? lockedChatAction
+                            : lockedChatConfigureAction}
+                        </span>
+                      </div>
+                    </button>
+                  )
                 ) : (
-                  <button
-                    type="button"
-                    onClick={onOpenLockedSection}
-                    className="sidebar-locked-gate w-full rounded-[20px] border border-[color:var(--border-soft)] px-4 py-4 text-left"
-                  >
-                    <p className="text-sm font-semibold text-[color:var(--text-primary)]">
-                      {lockedShellTitle}
-                    </p>
-                    <p className="mt-2 text-xs leading-6 text-[color:var(--text-secondary)]">
-                      {lockedShellDescription}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--text-muted)]">
-                        {lockedItemsCount}
-                      </span>
-                      <span className="conversation-row-status conversation-row-status-request">
-                        {lockedChatPasswordConfigured
-                          ? lockedChatAction
-                          : lockedChatConfigureAction}
-                      </span>
-                    </div>
-                  </button>
+                  <div className="sidebar-empty-state">
+                    <p>{lockedChatsEmpty}</p>
+                  </div>
                 )
               ) : (
-                <div className="sidebar-empty-state">
-                  <p>{lockedChatsEmpty}</p>
-                </div>
-              )
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenLockedChatsInfo}
-                className="sidebar-locked-gate w-full rounded-[20px] border border-[color:var(--border-soft)] px-4 py-4 text-left"
-              >
-                <p className="text-sm font-semibold text-[color:var(--text-primary)]">
-                  {lockedChatsTitle}
-                </p>
-                <p className="mt-2 text-xs leading-6 text-[color:var(--text-secondary)]">
-                  {lockedChatsGated}
-                </p>
-              </button>
-            )}
-          </div>
-        </section>
+                <button
+                  type="button"
+                  onClick={onOpenLockedChatsInfo}
+                  className="sidebar-locked-gate w-full rounded-[20px] border border-[color:var(--border-soft)] px-4 py-4 text-left"
+                >
+                  <p className="text-sm font-semibold text-[color:var(--text-primary)]">
+                    {lockedChatsTitle}
+                  </p>
+                  <p className="mt-2 text-xs leading-6 text-[color:var(--text-secondary)]">
+                    {lockedChatsGated}
+                  </p>
+                </button>
+              )}
+            </div>
+          </section>
+        ) : null}
 
         <section className="sidebar-section px-1">
           <SectionHeader title={labels.privateSearchTitle} count={privateSearchResult ? 1 : 0} />
