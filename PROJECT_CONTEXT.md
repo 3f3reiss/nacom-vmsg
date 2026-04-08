@@ -513,6 +513,7 @@
   - selected profile
   - direct conversation for that profile
   - active conversation id fallback only when it belongs to that same profile
+  - temporary active thread binding (profile + conversation id) so newly created chats render/send immediately even before full refresh
   - pending request state for the selected profile
 - Sidebar search visibility no longer clears the selected thread.
 - Core chat behavior prioritized and verified:
@@ -528,6 +529,9 @@
 - Shared lock password and downgrade modal flows are disabled.
 - Header advanced chat actions (favorite/lock/clear/delete) are disabled.
 - Composer request gating is relaxed to reduce dead-end states.
+- Rescue mode no longer depends on `conversation_participants.cleared_at` during participant load.
+- Rescue mode no longer calls `public.get_locked_chat_password_state()`; locked password fetch path is skipped.
+- Rescue mode now has a frontend fallback path to create/bind direct conversations (conversation + both participants) when RPC creation does not return a usable conversation id.
 
 ### Safety Scope
 

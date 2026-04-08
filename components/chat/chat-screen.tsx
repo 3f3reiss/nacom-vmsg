@@ -229,6 +229,10 @@ export function ChatScreen() {
   const [pendingConversationProfileId, setPendingConversationProfileId] = useState<string | null>(
     null
   )
+  const [activeThreadBinding, setActiveThreadBinding] = useState<{
+    profileId: string
+    conversationId: string
+  } | null>(null)
   const [isAppMenuOpen, setIsAppMenuOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isNacomPassOpen, setIsNacomPassOpen] = useState(false)
@@ -444,6 +448,10 @@ export function ChatScreen() {
     return grouped
   }, [messages])
   const visibleMessagesByConversation = useMemo(() => {
+    if (CHAT_RESCUE_MODE) {
+      return messagesByConversation
+    }
+
     const grouped = new Map<string, ConversationMessage[]>()
 
     for (const [conversationId, conversationMessages] of messagesByConversation.entries()) {
@@ -484,6 +492,10 @@ export function ChatScreen() {
 
     return map
   }, [conversations, currentProfileId, participants])
+  const conversationById = useMemo(
+    () => new Map(conversations.map((conversation) => [conversation.id, conversation])),
+    [conversations]
+  )
 
   const sidebarItems = useMemo<SidebarItem[]>(
     () =>
@@ -773,22 +785,32 @@ export function ChatScreen() {
     }
 
     const directConversation = directConversationByProfile.get(selectedProfile.id) ?? null
+    const boundConversationId =
+      activeThreadBinding?.profileId === selectedProfile.id
+        ? activeThreadBinding.conversationId
+        : null
     const activeConversationForSelectedProfile =
       activeConversationId &&
-      directProfileIdByConversationId.get(activeConversationId) === selectedProfile.id
-        ? conversations.find((conversation) => conversation.id === activeConversationId) ?? null
+      (directProfileIdByConversationId.get(activeConversationId) === selectedProfile.id ||
+        boundConversationId === activeConversationId)
+        ? conversationById.get(activeConversationId) ?? null
         : null
-    const conversation = directConversation ?? activeConversationForSelectedProfile
+    const boundConversation = boundConversationId
+      ? conversationById.get(boundConversationId) ?? null
+      : null
+    const conversation = directConversation ?? activeConversationForSelectedProfile ?? boundConversation
+    const conversationId = conversation?.id ?? boundConversationId ?? null
 
     return {
       profile: selectedProfile,
       conversation,
-      conversationId: conversation?.id ?? null,
+      conversationId,
       pendingRequest: findPendingRequestForProfile(selectedProfile.id) ?? null,
     }
   }, [
     activeConversationId,
-    conversations,
+    activeThreadBinding,
+    conversationById,
     directConversationByProfile,
     directProfileIdByConversationId,
     findPendingRequestForProfile,
@@ -797,6 +819,7 @@ export function ChatScreen() {
   const selectedConversation = resolvedConversationModel.conversation
   const resolvedConversation = resolvedConversationModel.conversation
   const resolvedConversationId = resolvedConversationModel.conversationId
+  const activeThreadConversationId = resolvedConversationId
   const hasResolvedConversation = Boolean(resolvedConversationId)
   const hasActiveConversation = hasResolvedConversation
   const selectedConversationPreference = useMemo(
@@ -828,17 +851,28 @@ export function ChatScreen() {
   const selectedPendingRequest = resolvedConversationModel.pendingRequest
 
   const selectedMessages = useMemo(() => {
-    if (!resolvedConversationId) return []
-    return visibleMessagesByConversation.get(resolvedConversationId) ?? []
-  }, [resolvedConversationId, visibleMessagesByConversation])
+    if (!activeThreadConversationId) {
+      return []
+    }
+
+    const visibleMessages = visibleMessagesByConversation.get(activeThreadConversationId) ?? []
+
+    if (visibleMessages.length > 0 || !CHAT_RESCUE_MODE) {
+      return visibleMessages
+    }
+
+    return messagesByConversation.get(activeThreadConversationId) ?? []
+  }, [activeThreadConversationId, messagesByConversation, visibleMessagesByConversation])
+  const isOpeningSelectedConversation =
+    pendingConversationProfileId === selectedProfile?.id && !hasActiveConversation
   const selectedConversationParticipants = useMemo(() => {
-    if (!resolvedConversationId) return []
+    if (!activeThreadConversationId) return []
 
     return participants.filter(
       (participant) =>
-        participant.conversation_id === resolvedConversationId && participant.left_at === null
+        participant.conversation_id === activeThreadConversationId && participant.left_at === null
     )
-  }, [participants, resolvedConversationId])
+  }, [activeThreadConversationId, participants])
   const mySelectedConversationParticipant = useMemo(
     () =>
       selectedConversationParticipants.find((participant) => participant.user_id === currentProfileId) ??
@@ -1078,14 +1112,21 @@ export function ChatScreen() {
     let safeConversationPreferences: ConversationPreference[] = []
     let safeLockedChatPasswordConfigured = false
 
-    const [{ data: participantRows, error: participantsError }, { data: requestRows, error: requestsError }] =
-      await Promise.all([
-        supabase
+    const participantsQuery = CHAT_RESCUE_MODE
+      ? supabase
+          .from('conversation_participants')
+          .select('conversation_id, user_id, role, joined_at, last_read_at, archived_at, left_at')
+          .is('left_at', null)
+      : supabase
           .from('conversation_participants')
           .select(
             'conversation_id, user_id, role, joined_at, last_read_at, cleared_at, archived_at, left_at'
           )
-          .is('left_at', null),
+          .is('left_at', null)
+
+    const [{ data: participantRows, error: participantsError }, { data: requestRows, error: requestsError }] =
+      await Promise.all([
+        participantsQuery,
         supabase
           .from('chat_requests')
           .select(
@@ -1111,7 +1152,12 @@ export function ChatScreen() {
         getErrorMessage(participantsError, text.errors.generic)
       )
     } else {
-      safeParticipants = (participantRows as ConversationParticipant[] | null) ?? []
+      safeParticipants = ((participantRows as ConversationParticipant[] | null) ?? []).map(
+        (participant) => ({
+          ...participant,
+          cleared_at: participant.cleared_at ?? null,
+        })
+      )
     }
 
     const myConversationIds = Array.from(
@@ -1209,13 +1255,14 @@ export function ChatScreen() {
     let safeProfiles: Profile[] = [ensuredProfile]
     let safeNacomPassMemberships: NacomPassMembership[] = []
     let safeNacomPassPreferences: NacomPassPreferences[] = []
+    let lockedChatPasswordRows: LockedChatPasswordState[] | null = null
+    let lockedChatPasswordError: unknown = null
 
     if (visibleProfileIds.length > 0) {
       const [
         { data: profileRows, error: profilesError },
         { data: membershipRows, error: membershipsError },
         { data: preferenceRows, error: preferencesError },
-        { data: lockedChatPasswordRows, error: lockedChatPasswordError },
       ] = await Promise.all([
         supabase
           .from('profiles')
@@ -1231,8 +1278,13 @@ export function ChatScreen() {
           .from('nacom_pass_preferences')
           .select('user_id, font_style, profile_background_style, app_surface_effect')
           .in('user_id', visibleProfileIds),
-        supabase.rpc('get_locked_chat_password_state'),
       ])
+
+      if (!CHAT_RESCUE_MODE) {
+        const { data, error } = await supabase.rpc('get_locked_chat_password_state')
+        lockedChatPasswordRows = (data as LockedChatPasswordState[] | null) ?? null
+        lockedChatPasswordError = error
+      }
 
       if (profilesError) {
         throw profilesError
@@ -1261,9 +1313,10 @@ export function ChatScreen() {
           'Locked chat password state could not be loaded:',
           getErrorMessage(lockedChatPasswordError, text.errors.generic)
         )
+      } else if (CHAT_RESCUE_MODE) {
+        safeLockedChatPasswordConfigured = false
       } else {
-        const passwordState =
-          ((lockedChatPasswordRows as LockedChatPasswordState[] | null) ?? [])[0] ?? null
+        const passwordState = (lockedChatPasswordRows ?? [])[0] ?? null
         safeLockedChatPasswordConfigured = Boolean(passwordState?.has_password)
       }
 
@@ -1454,6 +1507,15 @@ export function ChatScreen() {
         (lockedChatsAvailabilityState === 'available' && isLockedSectionUnlocked)
       ) {
         setSelectedProfileId(profileRow.id)
+        setActiveConversationId(existingConversation?.id ?? null)
+        setActiveThreadBinding(
+          existingConversation
+            ? {
+                profileId: profileRow.id,
+                conversationId: existingConversation.id,
+              }
+            : null
+        )
         setComposerValue('')
         setChatNotice(null)
       }
@@ -1478,6 +1540,101 @@ export function ChatScreen() {
     text.errors.generic,
   ])
 
+  const createDirectConversationRescueFallback = useCallback(
+    async (otherUserId: string) => {
+      if (!currentProfileId) {
+        return null
+      }
+
+      const directKey = [currentProfileId, otherUserId].sort().join(':')
+      const nowIso = new Date().toISOString()
+      const findConversationByDirectKey = async () => {
+        const { data, error } = await supabase
+          .from('conversations')
+          .select('id')
+          .eq('kind', 'direct')
+          .eq('direct_key', directKey)
+          .maybeSingle()
+
+        if (error) {
+          throw error
+        }
+
+        return (data as { id: string } | null) ?? null
+      }
+
+      let conversationId: string | null = null
+      const existingConversation = await findConversationByDirectKey()
+      conversationId = existingConversation?.id ?? null
+
+      if (!conversationId) {
+        const { data, error } = await supabase
+          .from('conversations')
+          .insert({
+            kind: 'direct',
+            created_by: currentProfileId,
+            direct_key: directKey,
+            last_message_at: nowIso,
+          })
+          .select('id')
+          .single()
+
+        if (error) {
+          if (error.code === '23505') {
+            const raceConversation = await findConversationByDirectKey()
+            conversationId = raceConversation?.id ?? null
+          } else {
+            throw error
+          }
+        } else {
+          conversationId = (data as { id?: string } | null)?.id ?? null
+        }
+      }
+
+      if (!conversationId) {
+        return null
+      }
+
+      const { error: participantUpsertError } = await supabase
+        .from('conversation_participants')
+        .upsert(
+          [
+            {
+              conversation_id: conversationId,
+              user_id: currentProfileId,
+              role: 'owner',
+            },
+            {
+              conversation_id: conversationId,
+              user_id: otherUserId,
+              role: 'member',
+            },
+          ],
+          { onConflict: 'conversation_id,user_id' }
+        )
+
+      if (participantUpsertError) {
+        throw participantUpsertError
+      }
+
+      const { error: participantRestoreError } = await supabase
+        .from('conversation_participants')
+        .update({
+          archived_at: null,
+          left_at: null,
+        })
+        .eq('conversation_id', conversationId)
+        .in('user_id', [currentProfileId, otherUserId])
+
+      if (participantRestoreError) {
+        throw participantRestoreError
+      }
+
+      return conversationId
+    },
+    [currentProfileId]
+  )
+
   const ensureDirectConversation = useCallback(
     async (profile: Profile) => {
       if (!user || !currentProfileId || profile.id === currentProfileId) return null
@@ -1496,24 +1653,37 @@ export function ChatScreen() {
       setPendingConversationProfileId(profile.id)
       setChatNotice(null)
 
+      let nextConversationId: string | null = null
+      let conversationCreationError: unknown = null
       const { data, error } = await supabase.rpc('create_direct_conversation', {
         other_user_id: profile.id,
       })
 
       if (error) {
-        setChatNotice({
-          message: getErrorMessage(error, text.errors.generic),
-          tone: 'error',
-        })
-        setPendingConversationProfileId(null)
-        return null
+        conversationCreationError = error
+      } else if (typeof data === 'string') {
+        nextConversationId = data
       }
 
-      const nextConversationId = typeof data === 'string' ? data : null
+      if (!nextConversationId && CHAT_RESCUE_MODE) {
+        try {
+          nextConversationId = await createDirectConversationRescueFallback(profile.id)
+          if (nextConversationId) {
+            console.debug('[ChatScreen][Debug] rescue conversation fallback created/bound', {
+              profileId: profile.id,
+              conversationId: nextConversationId,
+            })
+          }
+        } catch (fallbackError) {
+          conversationCreationError = fallbackError
+        }
+      }
 
       if (!nextConversationId) {
         setChatNotice({
-          message: text.chat.conversationNotCreated,
+          message: conversationCreationError
+            ? getErrorMessage(conversationCreationError, text.chat.conversationNotCreated)
+            : text.chat.conversationNotCreated,
           tone: 'error',
         })
         setPendingConversationProfileId(null)
@@ -1551,6 +1721,7 @@ export function ChatScreen() {
       return nextConversationId
     },
     [
+      createDirectConversationRescueFallback,
       directConversationByProfile,
       loadMessagingData,
       currentProfileId,
@@ -1565,9 +1736,16 @@ export function ChatScreen() {
 
   const openThreadForProfile = useCallback(
     (profileId: string, conversationId?: string | null) => {
+      const nextConversationId = conversationId ?? directConversationByProfile.get(profileId)?.id ?? null
       setSelectedProfileId(profileId)
-      setActiveConversationId(
-        conversationId ?? directConversationByProfile.get(profileId)?.id ?? null
+      setActiveConversationId(nextConversationId)
+      setActiveThreadBinding(
+        nextConversationId
+          ? {
+              profileId,
+              conversationId: nextConversationId,
+            }
+          : null
       )
       setComposerValue('')
       setChatNotice(null)
@@ -1628,6 +1806,8 @@ export function ChatScreen() {
 
         await loadMessagingData(user)
         setSelectedProfileId(profileId)
+        setActiveConversationId(null)
+        setActiveThreadBinding(null)
         setChatNotice({
           message: text.chat.requestSent,
           tone: 'success',
@@ -1690,6 +1870,8 @@ export function ChatScreen() {
 
         await loadMessagingData(user)
         setSelectedProfileId(relatedProfileId)
+        setActiveConversationId(null)
+        setActiveThreadBinding(null)
         setChatNotice({
           message:
             decision === 'accepted' ? text.chat.requestAccepted : text.chat.requestRejected,
@@ -1870,6 +2052,10 @@ export function ChatScreen() {
   )
 
   const handleClearConversation = useCallback(async () => {
+    if (CHAT_RESCUE_DISABLE_ADVANCED_FEATURES) {
+      return
+    }
+
     if (!user || !currentProfileId || !resolvedConversationId || isClearingConversation) {
       return
     }
@@ -1992,6 +2178,9 @@ export function ChatScreen() {
     setActiveConversationId((currentActiveConversationId) =>
       currentActiveConversationId === conversationId ? null : currentActiveConversationId
     )
+    setActiveThreadBinding((currentBinding) =>
+      currentBinding?.conversationId === conversationId ? null : currentBinding
+    )
     setComposerValue('')
     setMobileView('inbox')
     previousConversationIdRef.current = null
@@ -2049,6 +2238,7 @@ export function ChatScreen() {
   const handleCloseActiveChat = useCallback(() => {
     setSelectedProfileId(null)
     setActiveConversationId(null)
+    setActiveThreadBinding(null)
     setComposerValue('')
     setChatNotice(null)
     setMobileView('inbox')
@@ -2069,6 +2259,10 @@ export function ChatScreen() {
 
   const handleRequestLockedAccess = useCallback(
     (profileId: string | null = null) => {
+      if (CHAT_RESCUE_DISABLE_ADVANCED_FEATURES) {
+        return
+      }
+
       if (lockedChatsAvailabilityState === 'expired') {
         setLockedChatTargetProfileId(profileId)
         return
@@ -2131,7 +2325,7 @@ export function ChatScreen() {
           return
         }
 
-        if (reusableRelationshipProfileIdSet.has(profileId)) {
+        if (reusableRelationshipProfileIdSet.has(profileId) || CHAT_RESCUE_MODE) {
           await openOrRestoreConversationForProfile(profileId)
           return
         }
@@ -2152,6 +2346,10 @@ export function ChatScreen() {
   )
 
   const handleUnlockLockedChat = useCallback(async () => {
+    if (CHAT_RESCUE_DISABLE_ADVANCED_FEATURES) {
+      return
+    }
+
     const normalizedPassword = lockedChatPassword.trim()
 
     if (normalizedPassword.length < 6) {
@@ -2219,6 +2417,10 @@ export function ChatScreen() {
       newPassword: string
       confirmPassword: string
     }) => {
+      if (CHAT_RESCUE_DISABLE_ADVANCED_FEATURES) {
+        return
+      }
+
       const normalizedCurrentPassword = currentPassword.trim()
       const normalizedNewPassword = newPassword.trim()
       const normalizedConfirmPassword = confirmPassword.trim()
@@ -2306,6 +2508,10 @@ export function ChatScreen() {
 
   const handleResolveLockedChatsDowngrade = useCallback(
     async (decision: 'unlock_chats' | 'remove_lock_setup') => {
+      if (CHAT_RESCUE_DISABLE_ADVANCED_FEATURES) {
+        return
+      }
+
       if (!user) {
         return
       }
@@ -2393,6 +2599,10 @@ export function ChatScreen() {
   )
 
   const handleToggleConversationLock = useCallback(async () => {
+    if (CHAT_RESCUE_DISABLE_ADVANCED_FEATURES) {
+      return
+    }
+
     if (!user || !resolvedConversationId || lockActionConversationId === resolvedConversationId) {
       return
     }
@@ -2475,6 +2685,7 @@ export function ChatScreen() {
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
       resolvedConversationId,
+      activeThreadConversationId,
       pendingRequestId: selectedPendingRequest?.id ?? null,
       hasText: Boolean(trimmedText),
       isSending,
@@ -2486,6 +2697,7 @@ export function ChatScreen() {
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
         resolvedConversationId,
+        activeThreadConversationId,
         pendingRequestId: selectedPendingRequest?.id ?? null,
         pendingConversationProfileId,
         trimmedText,
@@ -2500,6 +2712,7 @@ export function ChatScreen() {
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
         resolvedConversationId,
+        activeThreadConversationId,
         pendingRequestId: selectedPendingRequest?.id ?? null,
         pendingConversationProfileId,
         hasUser: Boolean(user),
@@ -2520,6 +2733,7 @@ export function ChatScreen() {
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
         resolvedConversationId,
+        activeThreadConversationId,
         pendingRequestId: selectedPendingRequest.id,
         pendingConversationProfileId,
         trimmedText,
@@ -2538,6 +2752,7 @@ export function ChatScreen() {
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
         resolvedConversationId,
+        activeThreadConversationId,
         pendingRequestId: selectedPendingRequest?.id ?? null,
         pendingConversationProfileId,
         trimmedText,
@@ -2552,6 +2767,7 @@ export function ChatScreen() {
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
         resolvedConversationId,
+        activeThreadConversationId,
         pendingRequestId: selectedPendingRequest?.id ?? null,
         pendingConversationProfileId,
         trimmedText,
@@ -2563,13 +2779,14 @@ export function ChatScreen() {
     setIsSending(true)
     setChatNotice(null)
 
-    let conversationId = resolvedConversationId
+    let conversationId = activeThreadConversationId
 
     console.debug('[ChatScreen] initial conversation resolution', {
       selectedProfileId: selectedProfile.id,
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
       resolvedConversationId,
+      activeThreadConversationId,
       pendingRequestId: selectedPendingRequest?.id ?? null,
       pendingConversationProfileId,
       trimmedText,
@@ -2582,6 +2799,7 @@ export function ChatScreen() {
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
         resolvedConversationId,
+        activeThreadConversationId,
         pendingRequestId: selectedPendingRequest?.id ?? null,
         pendingConversationProfileId,
         trimmedText,
@@ -2593,6 +2811,7 @@ export function ChatScreen() {
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
         resolvedConversationId,
+        activeThreadConversationId,
         pendingRequestId: selectedPendingRequest?.id ?? null,
         pendingConversationProfileId,
         trimmedText,
@@ -2605,6 +2824,7 @@ export function ChatScreen() {
           selectedConversationId: selectedConversation?.id ?? null,
           activeConversationId,
           resolvedConversationId,
+          activeThreadConversationId,
           pendingRequestId: selectedPendingRequest?.id ?? null,
           pendingConversationProfileId,
           trimmedText,
@@ -2619,6 +2839,10 @@ export function ChatScreen() {
       }
 
       setActiveConversationId(conversationId)
+      setActiveThreadBinding({
+        profileId: selectedProfile.id,
+        conversationId,
+      })
     }
 
     console.debug('[ChatScreen] final conversation resolution', {
@@ -2626,6 +2850,7 @@ export function ChatScreen() {
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
       resolvedConversationId,
+      activeThreadConversationId,
       pendingRequestId: selectedPendingRequest?.id ?? null,
       pendingConversationProfileId,
       trimmedText,
@@ -2655,10 +2880,12 @@ export function ChatScreen() {
     console.debug('[ChatScreen] optimistic message added', {
       optimisticMessageId: optimisticMessage.id,
       conversationId,
+      optimisticMessageConversationId: optimisticMessage.conversation_id,
       selectedProfileId: selectedProfile.id,
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
       resolvedConversationId,
+      activeThreadConversationId,
       trimmedText,
     })
 
@@ -2730,6 +2957,7 @@ export function ChatScreen() {
     currentProfileId,
     ensureDirectConversation,
     activeConversationId,
+    activeThreadConversationId,
     getErrorMessage,
     isSending,
     markMessageDeliveryState,
@@ -3330,26 +3558,95 @@ export function ChatScreen() {
   }, [mobileView, selectedProfile])
 
   useEffect(() => {
-    console.debug('[ChatScreen] resolved chat state', {
+    if (!selectedProfileId) {
+      setActiveThreadBinding(null)
+      return
+    }
+
+    setActiveThreadBinding((currentBinding) =>
+      currentBinding && currentBinding.profileId === selectedProfileId ? currentBinding : null
+    )
+  }, [selectedProfileId])
+
+  useEffect(() => {
+    const activeConversationMessageKeys = Array.from(messagesByConversation.keys())
+    const activeVisibleMessageKeys = Array.from(visibleMessagesByConversation.keys())
+    const activeConversationMessageCount = activeThreadConversationId
+      ? (messagesByConversation.get(activeThreadConversationId) ?? []).length
+      : 0
+    const activeVisibleMessageCount = activeThreadConversationId
+      ? (visibleMessagesByConversation.get(activeThreadConversationId) ?? []).length
+      : 0
+    const activeClearedAt = activeThreadConversationId
+      ? myConversationParticipantMap.get(activeThreadConversationId)?.cleared_at ?? null
+      : null
+
+    console.debug('[ChatScreen][Debug] resolved chat/message state', {
       selectedProfileId,
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
       resolvedConversationId,
+      activeThreadConversationId,
       pendingRequestId: selectedPendingRequest?.id ?? null,
       pendingConversationProfileId,
+      selectedMessagesLength: selectedMessages.length,
+      activeConversationMessageCount,
+      activeVisibleMessageCount,
+      activeClearedAt,
+      messageConversationKeys: activeConversationMessageKeys,
+      visibleMessageConversationKeys: activeVisibleMessageKeys,
     })
   }, [
     activeConversationId,
+    activeThreadConversationId,
+    messagesByConversation,
+    myConversationParticipantMap,
     pendingConversationProfileId,
     resolvedConversationId,
+    selectedMessages.length,
     selectedConversation?.id,
     selectedPendingRequest?.id,
     selectedProfileId,
+    visibleMessagesByConversation,
   ])
+
+  useEffect(() => {
+    console.debug('[ChatScreen][Debug] MessageList props', {
+      resolvedConversationId: activeThreadConversationId,
+      selectedConversationId: selectedConversation?.id ?? null,
+      activeConversationId,
+      selectedMessagesLength: selectedMessages.length,
+      hasSelectedProfile: Boolean(selectedProfile),
+      hasConversation: hasActiveConversation,
+      isOpeningConversation: isOpeningSelectedConversation,
+      isLoading,
+    })
+  }, [
+    activeConversationId,
+    activeThreadConversationId,
+    hasActiveConversation,
+    isLoading,
+    isOpeningSelectedConversation,
+    selectedConversation?.id,
+    selectedMessages.length,
+    selectedProfile,
+  ])
+
+  useEffect(() => {
+    if (isSending || !activeThreadConversationId) {
+      return
+    }
+
+    console.debug('[ChatScreen][Debug] selectedMessages length after send/update', {
+      resolvedConversationId: activeThreadConversationId,
+      selectedMessagesLength: selectedMessages.length,
+    })
+  }, [activeThreadConversationId, isSending, selectedMessages.length])
 
   useEffect(() => {
     if (!selectedProfile) {
       setActiveConversationId(null)
+      setActiveThreadBinding(null)
       return
     }
 
@@ -3358,6 +3655,15 @@ export function ChatScreen() {
         currentActiveConversationId === selectedConversation.id
           ? currentActiveConversationId
           : selectedConversation.id
+      )
+      setActiveThreadBinding((currentBinding) =>
+        currentBinding?.profileId === selectedProfile.id &&
+        currentBinding.conversationId === selectedConversation.id
+          ? currentBinding
+          : {
+              profileId: selectedProfile.id,
+              conversationId: selectedConversation.id,
+            }
       )
     }
   }, [selectedConversation?.id, selectedProfile])
@@ -3784,9 +4090,7 @@ export function ChatScreen() {
                           }}
                           emptyState={emptyChatState}
                           isLoading={isLoading}
-                          isOpeningConversation={
-                            pendingConversationProfileId === selectedProfile?.id && !hasActiveConversation
-                          }
+                          isOpeningConversation={isOpeningSelectedConversation}
                           hasSelectedProfile={Boolean(selectedProfile)}
                           hasConversation={hasActiveConversation}
                           membershipsByUserId={membershipsByUserId}
