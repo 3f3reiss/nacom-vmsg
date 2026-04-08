@@ -32,10 +32,27 @@ export function Composer({
   onFocus,
   onBlur,
 }: ComposerProps) {
+  function handleSubmit(source: 'button' | 'enter') {
+    console.debug('[Composer] submit triggered', {
+      source,
+      valueLength: value.length,
+      trimmedValueLength: value.trim().length,
+      disabled: Boolean(disabled),
+      sending,
+    })
+    onSubmit()
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
-      onSubmit()
+      console.debug('[Composer] enter key submit event', {
+        valueLength: value.length,
+        trimmedValueLength: value.trim().length,
+        disabled: Boolean(disabled),
+        sending,
+      })
+      handleSubmit('enter')
     }
   }
 
@@ -76,7 +93,15 @@ export function Composer({
 
         <button
           type="button"
-          onClick={onSubmit}
+          onClick={() => {
+            console.debug('[Composer] send button click', {
+              valueLength: value.length,
+              trimmedValueLength: value.trim().length,
+              disabled: Boolean(disabled),
+              sending,
+            })
+            handleSubmit('button')
+          }}
           disabled={disabled || !value.trim() || sending}
           className="primary-button composer-submit h-14 min-w-[150px] rounded-[18px] px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >

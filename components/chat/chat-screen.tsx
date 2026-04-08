@@ -797,11 +797,34 @@ export function ChatScreen() {
     if (!selectedProfile) return null
     return directConversationByProfile.get(selectedProfile.id) ?? null
   }, [directConversationByProfile, selectedProfile])
-  const hasActiveConversation = Boolean(selectedConversation?.id ?? activeConversationId)
+  const resolvedConversationId = useMemo(() => {
+    if (selectedConversation?.id) {
+      return selectedConversation.id
+    }
+
+    if (!selectedProfile) {
+      return null
+    }
+
+    return activeConversationId
+  }, [activeConversationId, selectedConversation?.id, selectedProfile])
+  const resolvedConversation = useMemo(() => {
+    if (selectedConversation) {
+      return selectedConversation
+    }
+
+    if (!resolvedConversationId) {
+      return null
+    }
+
+    return conversations.find((conversation) => conversation.id === resolvedConversationId) ?? null
+  }, [conversations, resolvedConversationId, selectedConversation])
+  const hasResolvedConversation = Boolean(resolvedConversationId)
+  const hasActiveConversation = hasResolvedConversation
   const selectedConversationPreference = useMemo(
     () =>
-      selectedConversation ? conversationPreferenceMap.get(selectedConversation.id) ?? null : null,
-    [conversationPreferenceMap, selectedConversation]
+      resolvedConversationId ? conversationPreferenceMap.get(resolvedConversationId) ?? null : null,
+    [conversationPreferenceMap, resolvedConversationId]
   )
   const selectedConversationIsFavorite = Boolean(selectedConversationPreference?.is_favorite)
   const selectedConversationIsLocked = Boolean(selectedConversationPreference?.is_locked)
@@ -826,17 +849,17 @@ export function ChatScreen() {
   )
 
   const selectedMessages = useMemo(() => {
-    if (!selectedConversation?.id) return []
-    return visibleMessagesByConversation.get(selectedConversation.id) ?? []
-  }, [selectedConversation?.id, visibleMessagesByConversation])
+    if (!resolvedConversationId) return []
+    return visibleMessagesByConversation.get(resolvedConversationId) ?? []
+  }, [resolvedConversationId, visibleMessagesByConversation])
   const selectedConversationParticipants = useMemo(() => {
-    if (!selectedConversation?.id) return []
+    if (!resolvedConversationId) return []
 
     return participants.filter(
       (participant) =>
-        participant.conversation_id === selectedConversation.id && participant.left_at === null
+        participant.conversation_id === resolvedConversationId && participant.left_at === null
     )
-  }, [participants, selectedConversation?.id])
+  }, [participants, resolvedConversationId])
   const mySelectedConversationParticipant = useMemo(
     () =>
       selectedConversationParticipants.find((participant) => participant.user_id === currentProfileId) ??
@@ -854,7 +877,7 @@ export function ChatScreen() {
       string,
       'sending' | 'failed' | 'sent' | 'delivered' | 'seen'
     > = {}
-    const isDirectConversation = selectedConversation?.kind === 'direct'
+    const isDirectConversation = resolvedConversation?.kind === 'direct'
     const otherParticipantReadAtValue = getTimestampValue(
       selectedOtherConversationParticipant?.last_read_at
     )
@@ -886,7 +909,7 @@ export function ChatScreen() {
     return derivedStatuses
   }, [
     currentProfileId,
-    selectedConversation?.kind,
+    resolvedConversation?.kind,
     selectedMessages,
     selectedOtherConversationParticipant,
   ])
@@ -1867,7 +1890,7 @@ export function ChatScreen() {
   )
 
   const handleClearConversation = useCallback(async () => {
-    if (!user || !currentProfileId || !selectedConversation?.id || isClearingConversation) {
+    if (!user || !currentProfileId || !resolvedConversationId || isClearingConversation) {
       return
     }
 
@@ -1877,7 +1900,7 @@ export function ChatScreen() {
       return
     }
 
-    const conversationId = selectedConversation.id
+    const conversationId = resolvedConversationId
     const clearedAt = new Date().toISOString()
 
     setIsClearingConversation(true)
@@ -1919,7 +1942,7 @@ export function ChatScreen() {
     getErrorMessage,
     isClearingConversation,
     loadMessagingData,
-    selectedConversation?.id,
+    resolvedConversationId,
     showToast,
     text.errors.generic,
     user,
@@ -1929,7 +1952,7 @@ export function ChatScreen() {
     if (
       !user ||
       !currentProfileId ||
-      !selectedConversation?.id ||
+      !resolvedConversationId ||
       !selectedProfile?.id ||
       isDeletingConversation
     ) {
@@ -1942,7 +1965,7 @@ export function ChatScreen() {
       return
     }
 
-    const conversationId = selectedConversation.id
+    const conversationId = resolvedConversationId
     const profileId = selectedProfile.id
     const archivedAt = new Date().toISOString()
 
@@ -2036,7 +2059,7 @@ export function ChatScreen() {
     isDeletingConversation,
     loadMessagingData,
     resolvedPrivateSearchResult?.conversation?.id,
-    selectedConversation?.id,
+    resolvedConversationId,
     selectedProfile?.id,
     showToast,
     text.errors.generic,
@@ -2393,7 +2416,7 @@ export function ChatScreen() {
   )
 
   const handleToggleConversationLock = useCallback(async () => {
-    if (!user || !selectedConversation?.id || lockActionConversationId === selectedConversation.id) {
+    if (!user || !resolvedConversationId || lockActionConversationId === resolvedConversationId) {
       return
     }
 
@@ -2414,7 +2437,7 @@ export function ChatScreen() {
       return
     }
 
-    const conversationId = selectedConversation.id
+    const conversationId = resolvedConversationId
     const nextPreference = {
       is_favorite: selectedConversationIsFavorite,
       is_locked: !selectedConversationIsLocked,
@@ -2458,7 +2481,7 @@ export function ChatScreen() {
     myMembershipRank,
     openSettingsPanel,
     persistConversationPreference,
-    selectedConversation?.id,
+    resolvedConversationId,
     selectedConversationIsFavorite,
     selectedConversationIsLocked,
     showToast,
@@ -2474,18 +2497,87 @@ export function ChatScreen() {
       selectedProfileId: selectedProfile?.id ?? null,
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
+      resolvedConversationId,
+      pendingRequestId: selectedPendingRequest?.id ?? null,
       hasText: Boolean(trimmedText),
       isSending,
     })
 
-    if (!trimmedText || !user || !currentProfileId || isSending || !selectedProfile) {
-      console.debug('[ChatScreen] handleSendMessage blocked by guard', {
+    if (!trimmedText) {
+      console.debug('[ChatScreen] handleSendMessage blocked: empty text', {
         selectedProfileId: selectedProfile?.id ?? null,
         selectedConversationId: selectedConversation?.id ?? null,
         activeConversationId,
-        hasText: Boolean(trimmedText),
+        resolvedConversationId,
+        pendingRequestId: selectedPendingRequest?.id ?? null,
+        pendingConversationProfileId,
+        trimmedText,
+        isSending,
+      })
+      return
+    }
+
+    if (!user || !currentProfileId || !selectedProfile) {
+      console.error('[ChatScreen] handleSendMessage blocked: missing required identity state', {
+        selectedProfileId: selectedProfile?.id ?? null,
+        selectedConversationId: selectedConversation?.id ?? null,
+        activeConversationId,
+        resolvedConversationId,
+        pendingRequestId: selectedPendingRequest?.id ?? null,
+        pendingConversationProfileId,
         hasUser: Boolean(user),
         hasCurrentProfileId: Boolean(currentProfileId),
+        trimmedText,
+        isSending,
+      })
+      setChatNotice({
+        message: text.errors.generic,
+        tone: 'error',
+      })
+      return
+    }
+
+    if (selectedPendingRequest) {
+      console.debug('[ChatScreen] handleSendMessage blocked: pending request state', {
+        selectedProfileId: selectedProfile.id,
+        selectedConversationId: selectedConversation?.id ?? null,
+        activeConversationId,
+        resolvedConversationId,
+        pendingRequestId: selectedPendingRequest.id,
+        pendingConversationProfileId,
+        trimmedText,
+        isSending,
+      })
+      setChatNotice({
+        message: text.chat.requestRequiredComposer,
+        tone: 'info',
+      })
+      return
+    }
+
+    if (pendingConversationProfileId === selectedProfile.id) {
+      console.debug('[ChatScreen] handleSendMessage blocked: conversation creation already pending', {
+        selectedProfileId: selectedProfile.id,
+        selectedConversationId: selectedConversation?.id ?? null,
+        activeConversationId,
+        resolvedConversationId,
+        pendingRequestId: selectedPendingRequest?.id ?? null,
+        pendingConversationProfileId,
+        trimmedText,
+        isSending,
+      })
+      return
+    }
+
+    if (isSending) {
+      console.debug('[ChatScreen] handleSendMessage blocked: already sending', {
+        selectedProfileId: selectedProfile.id,
+        selectedConversationId: selectedConversation?.id ?? null,
+        activeConversationId,
+        resolvedConversationId,
+        pendingRequestId: selectedPendingRequest?.id ?? null,
+        pendingConversationProfileId,
+        trimmedText,
         isSending,
       })
       return
@@ -2494,24 +2586,52 @@ export function ChatScreen() {
     setIsSending(true)
     setChatNotice(null)
 
-    let conversationId = selectedConversation?.id ?? activeConversationId ?? null
+    let conversationId = resolvedConversationId
 
     console.debug('[ChatScreen] initial conversation resolution', {
       selectedProfileId: selectedProfile.id,
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
-      resolvedConversationId: conversationId,
+      resolvedConversationId,
+      pendingRequestId: selectedPendingRequest?.id ?? null,
+      pendingConversationProfileId,
+      trimmedText,
+      finalConversationId: conversationId,
     })
 
     if (!conversationId) {
+      console.debug('[ChatScreen] ensureDirectConversation starting', {
+        selectedProfileId: selectedProfile.id,
+        selectedConversationId: selectedConversation?.id ?? null,
+        activeConversationId,
+        resolvedConversationId,
+        pendingRequestId: selectedPendingRequest?.id ?? null,
+        pendingConversationProfileId,
+        trimmedText,
+      })
       conversationId = await ensureDirectConversation(selectedProfile)
+
+      console.debug('[ChatScreen] ensureDirectConversation finished', {
+        selectedProfileId: selectedProfile.id,
+        selectedConversationId: selectedConversation?.id ?? null,
+        activeConversationId,
+        resolvedConversationId,
+        pendingRequestId: selectedPendingRequest?.id ?? null,
+        pendingConversationProfileId,
+        trimmedText,
+        ensuredConversationId: conversationId,
+      })
 
       if (!conversationId) {
         console.error('[ChatScreen] conversation resolution failed before send', {
           selectedProfileId: selectedProfile.id,
           selectedConversationId: selectedConversation?.id ?? null,
           activeConversationId,
-          resolvedConversationId: null,
+          resolvedConversationId,
+          pendingRequestId: selectedPendingRequest?.id ?? null,
+          pendingConversationProfileId,
+          trimmedText,
+          finalConversationId: null,
         })
         setChatNotice({
           message: text.chat.conversationNotCreated,
@@ -2528,7 +2648,11 @@ export function ChatScreen() {
       selectedProfileId: selectedProfile.id,
       selectedConversationId: selectedConversation?.id ?? null,
       activeConversationId,
-      resolvedConversationId: conversationId,
+      resolvedConversationId,
+      pendingRequestId: selectedPendingRequest?.id ?? null,
+      pendingConversationProfileId,
+      trimmedText,
+      finalConversationId: conversationId,
     })
 
     const clientId =
@@ -2551,6 +2675,15 @@ export function ChatScreen() {
     pendingOwnMessageScrollRef.current = true
     setComposerValue('')
     addOptimisticMessage(optimisticMessage)
+    console.debug('[ChatScreen] optimistic message added', {
+      optimisticMessageId: optimisticMessage.id,
+      conversationId,
+      selectedProfileId: selectedProfile.id,
+      selectedConversationId: selectedConversation?.id ?? null,
+      activeConversationId,
+      resolvedConversationId,
+      trimmedText,
+    })
 
     console.debug('[ChatScreen] inserting message payload', {
       conversation_id: conversationId,
@@ -2570,6 +2703,15 @@ export function ChatScreen() {
       .select('id, conversation_id, sender_id, message_type, content, created_at, deleted_at')
       .single()
 
+    console.debug('[ChatScreen] Supabase insert completed', {
+      hasInsertedRow: Boolean(insertedMessageRow),
+      insertedMessageId:
+        insertedMessageRow && typeof insertedMessageRow === 'object' && 'id' in insertedMessageRow
+          ? (insertedMessageRow as { id?: unknown }).id ?? null
+          : null,
+      error: error ?? null,
+    })
+
     if (error) {
       console.error('[ChatScreen] send message insert failed', error)
       markMessageDeliveryState(optimisticMessage.id, 'failed')
@@ -2582,12 +2724,29 @@ export function ChatScreen() {
     }
 
     const insertedMessage = parseConversationMessage(insertedMessageRow)
+    console.debug('[ChatScreen] parsed inserted message', {
+      insertedMessageId: insertedMessage?.id ?? null,
+      conversationId: insertedMessage?.conversation_id ?? conversationId,
+    })
 
     if (insertedMessage) {
       mergeIncomingMessage(insertedMessage, optimisticMessage.id)
+      console.debug('[ChatScreen] mergeIncomingMessage completed', {
+        insertedMessageId: insertedMessage.id,
+        optimisticMessageId: optimisticMessage.id,
+        conversationId: insertedMessage.conversation_id,
+      })
+    } else {
+      console.error('[ChatScreen] inserted message row could not be parsed', {
+        insertedMessageRow,
+      })
     }
 
     setIsSending(false)
+    console.debug('[ChatScreen] handleSendMessage completed', {
+      selectedProfileId: selectedProfile.id,
+      finalConversationId: conversationId,
+    })
   }, [
     addOptimisticMessage,
     composerValue,
@@ -2598,8 +2757,12 @@ export function ChatScreen() {
     isSending,
     markMessageDeliveryState,
     mergeIncomingMessage,
+    resolvedConversationId,
     selectedConversation?.id,
+    selectedPendingRequest,
+    pendingConversationProfileId,
     selectedProfile,
+    text.chat.requestRequiredComposer,
     text.chat.conversationNotCreated,
     text.errors.generic,
     user,
@@ -3190,6 +3353,24 @@ export function ChatScreen() {
   }, [mobileView, selectedProfile])
 
   useEffect(() => {
+    console.debug('[ChatScreen] resolved chat state', {
+      selectedProfileId,
+      selectedConversationId: selectedConversation?.id ?? null,
+      activeConversationId,
+      resolvedConversationId,
+      pendingRequestId: selectedPendingRequest?.id ?? null,
+      pendingConversationProfileId,
+    })
+  }, [
+    activeConversationId,
+    pendingConversationProfileId,
+    resolvedConversationId,
+    selectedConversation?.id,
+    selectedPendingRequest?.id,
+    selectedProfileId,
+  ])
+
+  useEffect(() => {
     if (!selectedProfile) {
       setActiveConversationId(null)
       return
@@ -3225,18 +3406,18 @@ export function ChatScreen() {
 
   useEffect(() => {
     if (
-      selectedConversation &&
+      resolvedConversationId &&
       pendingConversationProfileId &&
       pendingConversationProfileId === selectedProfile?.id
     ) {
       setPendingConversationProfileId(null)
     }
-  }, [pendingConversationProfileId, selectedConversation, selectedProfile?.id])
+  }, [pendingConversationProfileId, resolvedConversationId, selectedProfile?.id])
 
   useEffect(() => {
     if (
-      !selectedConversation?.id ||
-      selectedConversation.kind !== 'direct' ||
+      !resolvedConversationId ||
+      resolvedConversation?.kind !== 'direct' ||
       !currentProfileId ||
       !mySelectedConversationParticipant ||
       !lastMessage
@@ -3258,17 +3439,17 @@ export function ChatScreen() {
     if (
       latestMessageTimestamp === 0 ||
       currentLastReadValue >= latestMessageTimestamp ||
-      pendingReadReceiptRef.current[selectedConversation.id] === lastMessage.created_at
+      pendingReadReceiptRef.current[resolvedConversationId] === lastMessage.created_at
     ) {
       return
     }
 
-    pendingReadReceiptRef.current[selectedConversation.id] = lastMessage.created_at
+    pendingReadReceiptRef.current[resolvedConversationId] = lastMessage.created_at
 
     setParticipants((currentParticipants) =>
       currentParticipants.map((participant) => {
         if (
-          participant.conversation_id !== selectedConversation.id ||
+          participant.conversation_id !== resolvedConversationId ||
           participant.user_id !== currentProfileId
         ) {
           return participant
@@ -3286,13 +3467,13 @@ export function ChatScreen() {
     void supabase
       .from('conversation_participants')
       .update({ last_read_at: lastMessage.created_at })
-      .eq('conversation_id', selectedConversation.id)
+      .eq('conversation_id', resolvedConversationId)
       .eq('user_id', currentProfileId)
       .is('left_at', null)
       .then(({ error }) => {
         if (error) {
           console.warn('Conversation read marker could not be updated:', error)
-          delete pendingReadReceiptRef.current[selectedConversation.id]
+          delete pendingReadReceiptRef.current[resolvedConversationId]
         }
       })
   }, [
@@ -3300,12 +3481,13 @@ export function ChatScreen() {
     lastMessage,
     mobileView,
     mySelectedConversationParticipant,
-    selectedConversation,
+    resolvedConversation?.kind,
+    resolvedConversationId,
   ])
 
   useEffect(() => {
     const container = threadScrollRef.current
-    const conversationId = selectedConversation?.id ?? null
+    const conversationId = resolvedConversationId
     const messageCount = selectedMessages.length
     const conversationChanged = previousConversationIdRef.current !== conversationId
     const messageCountIncreased = messageCount > previousMessageCountRef.current
@@ -3330,7 +3512,7 @@ export function ChatScreen() {
     pendingOwnMessageScrollRef.current = false
   }, [
     scrollThreadToBottom,
-    selectedConversation?.id,
+    resolvedConversationId,
     selectedMessages,
   ])
 
@@ -3536,21 +3718,21 @@ export function ChatScreen() {
                     }}
                     lastMessageAt={lastMessage?.created_at ?? null}
                     onToggleFavoriteConversation={
-                      selectedConversation
-                        ? () => void handleToggleFavoriteConversation(selectedConversation.id)
+                      resolvedConversationId
+                        ? () => void handleToggleFavoriteConversation(resolvedConversationId)
                         : undefined
                     }
-                    onToggleLockConversation={selectedConversation ? () => void handleToggleConversationLock() : undefined}
-                    onClearConversation={selectedConversation ? () => void handleClearConversation() : undefined}
+                    onToggleLockConversation={resolvedConversationId ? () => void handleToggleConversationLock() : undefined}
+                    onClearConversation={resolvedConversationId ? () => void handleClearConversation() : undefined}
                     onDeleteConversation={() => void handleDeleteConversation()}
                     onOpenNacomPass={handleOpenNacomPassPanel}
                     onCloseConversation={handleCloseActiveChat}
                     isFavoriteConversation={selectedConversationIsFavorite}
                     isFavoriteConversationPending={
-                      selectedConversation?.id === favoriteActionConversationId
+                      resolvedConversationId === favoriteActionConversationId
                     }
                     isLockedConversation={selectedConversationIsLocked}
-                    isLockConversationPending={selectedConversation?.id === lockActionConversationId}
+                    isLockConversationPending={resolvedConversationId === lockActionConversationId}
                     canManageLockedChats={myMembershipRank >= 2}
                     isClearingConversation={isClearingConversation}
                     isDeletingConversation={isDeletingConversation}
@@ -3631,6 +3813,8 @@ export function ChatScreen() {
                         }
                         disabled={
                           !selectedProfile ||
+                          !user ||
+                          !currentProfileId ||
                           Boolean(selectedPendingRequest) ||
                           pendingConversationProfileId === selectedProfile?.id
                         }
